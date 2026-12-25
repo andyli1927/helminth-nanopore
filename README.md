@@ -1,6 +1,6 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.6.0 · Local FASTQ quality control for RStudio and Python**
+**v0.7.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
@@ -14,7 +14,36 @@ demo_results <- run_qc()
 View(demo_results)
 ```
 
-Look in the newly printed results directory for **report.pdf**, **summary.csv** and **profiles.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+Look in the newly printed results directory for **report.pdf**, **summary.csv**, **profiles.csv** and **run-manifest.json**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+
+## Verify a run
+
+Version 0.7 adds a private record to each new run. In the Terminal tab of the project, run `python3 verify.py doctor` to check Python, R, project files and optional packages. Add `--test` to exercise all local suites, including the dashboard and figure tests that need jsonlite. The optional Shiny app and browser layout have separate checks.
+
+Try a full replay in the RStudio Console. Choose a new output folder for the first call to `run_qc`.
+
+```r
+source("run.R")
+run_qc(out="results/replay-demo")
+verify_run("results/replay-demo")             # Check the saved files
+verify_run("results/replay-demo", demo=TRUE)  # Repeat the calculations
+```
+
+For your own data, use the same file or barcode directory you passed to `run_qc`.
+
+```r
+verify_run("results/new-run", input="/path/to/run")
+```
+
+| Check | Coverage |
+| --- | --- |
+| Saved files | Compare both CSVs and the R report, when present, with recorded SHA-256 digests. This works without the original inputs. |
+| Full replay | Also check the HNAP version, source files, QC settings and input inventory. Recalculate both CSVs in a temporary directory and require a byte-for-byte match. |
+| Separate outputs | Dashboards, figure exports, comparison files and manually edited copies fall outside the QC record. |
+
+The manifest records UTC time, platform, architecture, Python version and R version when used. Runtime versions are informational. Replay checks the saved PDF but does not render a second PDF because its creation time can change. Replaying requires another read of every input file. A failed check raises an R error or returns a nonzero terminal exit code.
+
+File fingerprints cover decompressed FASTQ bytes, including headers and line endings. They are grouped by barcode and retain duplicate counts. Moving a run, renaming a chunk or recompressing identical bytes within the same group is fine. Splitting files or changing barcode assignments can cause a mismatch. Keep a trusted copy of the unsigned manifest with the matching software archive. It omits input paths, filenames and raw records, but fingerprints can still link copies of a private dataset. Earlier runs need a fresh analysis in a new folder to produce a record.
 
 ## Export a manuscript figure and descriptive statistics
 
@@ -176,14 +205,11 @@ From the project directory, run one or more of these commands. Each output direc
 ```sh
 Rscript --vanilla run.R --demo
 python3 qc.py --demo --out results/python-demo
-python3 -m unittest discover -s tests -v
-Rscript --vanilla test_compare.R
-Rscript --vanilla test_dashboard.R
-Rscript --vanilla test_study.R
-Rscript --vanilla test_figures.R
+python3 verify.py check results/python-demo --demo
+python3 verify.py doctor --test
 ```
 
-Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.
+Use `Rscript --vanilla run.R /path/to/run results/new-run` for both CSVs, the report and the manifest, or `python3 qc.py --input /path/to/run --out results/csv-only` for the CSVs and manifest. Run `python3 verify.py check results/new-run --input /path/to/run` for a full replay. Without R, use `python3 -m unittest discover -s tests` and `python3 -m unittest test_repro` for the Python suites. R integration tests skip when Rscript is unavailable. Tests use generated examples.
 
 ## Browser layout checks
 

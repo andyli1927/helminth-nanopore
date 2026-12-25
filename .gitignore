@@ -38,3 +38,6 @@ caption.txt
 methods.txt
 layout-screens/
 node_modules/
+
+# Private input digests and output inventory
+run-manifest.json

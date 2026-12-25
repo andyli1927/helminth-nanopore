@@ -3,11 +3,14 @@ import argparse
 from collections import Counter
 import csv
 import gzip
+import hashlib
 import math
 from pathlib import Path
 import random
 import re
 import tempfile
+
+import verify
 
 SUFFIXES = (".fastq.gz", ".fq.gz", ".fastq", ".fq")
 BARCODE = re.compile(r"(?:barcode|nb)0*([1-9][0-9]{0,2})", re.I)
@@ -48,12 +51,17 @@ def inputs(root):
     return groups
 
 
-def read_lengths(path, scores):
+def read_lengths(path, scores, digest=None):
     opener = gzip.open if path.name.lower().endswith(".gz") else open
     with opener(path, "rb") as handle:
         for number, line in enumerate(handle, 1):
             header = line.rstrip(b"\r\n")
-            seq, plus, qual = (handle.readline().rstrip(b"\r\n") for _ in range(3))
+            fields = (handle.readline(), handle.readline(), handle.readline())
+            if digest is not None:
+                digest.update(line)
+                for field in fields:
+                    digest.update(field)
+            seq, plus, qual = (field.rstrip(b"\r\n") for field in fields)
             if not (header.startswith(b"@") and len(header) > 1 and plus.startswith(b"+")
                     and BASES.fullmatch(seq) and len(seq) == len(qual)
                     and QUALITY.fullmatch(qual)):
@@ -128,16 +136,21 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def analyse(root, out):
+def analyse(root, out, *, is_demo=False, expect_report=False):
     if out.exists():
         raise FileExistsError(f"Choose a new output directory: {out}")
     groups = inputs(root)
     totals, qualities = Counter(), Counter()
+    chunks = {}
     rows, profiles = [], []
     for label, files in groups.items():
         counts, encoded = Counter(), Counter()
+        chunks[label] = []
         for path in files:
-            counts.update(read_lengths(path, encoded))
+            digest = hashlib.sha256()
+            counts.update(read_lengths(path, encoded, digest))
+            chunks[label].append(digest.hexdigest())
+        chunks[label].sort()
         scores = Counter({char - 33: n for char, n in encoded.items()})
         add_group(label, len(files), counts, scores, rows, profiles)
         totals.update(counts)
@@ -149,6 +162,10 @@ def analyse(root, out):
     out.mkdir(parents=True, exist_ok=False)
     write_csv(out / "summary.csv", rows)
     write_csv(out / "profiles.csv", profiles)
+    verify.record(out, chunks, is_demo, dict(
+        length_upper_bp=LENGTH_LIMITS, quality_upper_phred=QUALITY_LIMITS,
+        phred_offset=33, filters_applied=False, short_under_bp=1000,
+        demo_seed=702 if is_demo else None), expect_report=expect_report)
     return rows
 
 
@@ -177,14 +194,15 @@ def main():
     mode.add_argument("--input", type=Path)
     mode.add_argument("--demo", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--expect-report", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.demo:
             with tempfile.TemporaryDirectory() as tmp:
                 demo(Path(tmp))
-                analyse(Path(tmp), args.out)
+                analyse(Path(tmp), args.out, is_demo=True, expect_report=args.expect_report)
         else:
-            analyse(args.input, args.out)
+            analyse(args.input, args.out, expect_report=args.expect_report)
     except (OSError, EOFError, ValueError) as exc:
         parser.error(str(exc))
 
