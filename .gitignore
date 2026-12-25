@@ -27,3 +27,7 @@ private/
 *.xlsx
 *.zip
 *.log
+
+# Data-bearing dashboard exports
+*.html
+!/dashboard-template.html

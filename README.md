@@ -1,12 +1,12 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.3.0 · Local FASTQ quality control for RStudio and Python**
+**v0.4.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
 ## Try the demo
 
-Requires Python 3.9+ and R 4.1+ with standard libraries. Tested on Apple Silicon with Python 3.11.9 and R 4.5.2. Open `Helminth-Nanopore.Rproj` in RStudio. Paste these lines into its Console.
+The core QC workflow requires Python 3.9+ and R 4.1+ with standard libraries. Tested on Apple Silicon with Python 3.11.9 and R 4.5.2. Open `Helminth-Nanopore.Rproj` in RStudio. Paste these lines into its Console.
 
 ```r
 source("run.R")
@@ -15,6 +15,35 @@ View(demo_results)
 ```
 
 Look in the newly printed results directory for **report.pdf**, **summary.csv** and **profiles.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+
+## Interactive dashboard
+
+The dashboard takes aggregate QC tables only. It does not need sequences, read IDs, a database or an internet connection to display a report. R generation uses the jsonlite package. For a quick demo in RStudio, run these commands from the project root with a new output directory.
+
+```r
+source("run.R")
+source("dashboard.R")
+run_qc(out="results/dashboard-demo")
+build_dashboard("results/dashboard-demo", demo=TRUE, title="Demo run")
+```
+
+For existing results, pass the folder containing summary.csv and profiles.csv from a single run. To include a comparison, add an expected table in the format below. Omit expected_csv to see the run overview only.
+
+```r
+build_dashboard("results/my-run", expected_csv="expected.csv",
+                title="Local QC", output="results/my-run/review.html")
+```
+
+The generated HTML is self-contained. Open it in a browser with JavaScript enabled. A saved report embeds the aggregate data even when a group is hidden. Keep exported reports and CSVs private. Use a different filename to generate a new copy.
+
+- Unclassified reads start hidden when assigned groups exist. The checkbox changes the denominator for run shares.
+- Select a barcode to focus the tiles, length chart and table. The balance chart keeps all groups in scope for comparison. Select the same bar to reset.
+- Switch between read and base shares. Quality percentages pool bases across the selection. The length histogram uses count per band with the last band open at 5 kb.
+- The comparison view always uses the original reference groups. CSV export follows the current view and selection.
+
+### Optional Shiny launcher
+
+To load different aggregate tables without editing R code, install shiny and jsonlite in your local R library, open app.R in RStudio and choose Run App. Alternatively run `shiny::runApp(".", host="127.0.0.1")` from the project root. Choose summary.csv and profiles.csv from the same run, then optionally the expected figures table. Save dashboard creates a portable HTML copy. The Shiny launcher is experimental and has not been runtime-tested in the release environment. Use the standalone workflow above if Shiny is unavailable.
 
 ## Use a local dataset
 
@@ -93,6 +122,7 @@ Rscript --vanilla run.R --demo
 python3 qc.py --demo --out results/python-demo
 python3 -m unittest discover -s tests -v
 Rscript --vanilla test_compare.R
+Rscript --vanilla test_dashboard.R
 ```
 
 Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.
