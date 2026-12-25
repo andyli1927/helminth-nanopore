@@ -76,10 +76,51 @@ class FastqTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected"):
             qc.analyse(self.inp, self.out)
 
+    def profiles(self, barcode, metric):
+        with (self.out / "profiles.csv").open() as f:
+            return [r for r in csv.DictReader(f)
+                    if r["barcode"] == barcode and r["metric"] == metric]
+
+    def test_length_edges(self):
+        lengths = [1, 499, 500, 999, 1000, 1499, 1500, 1999, 2000, 2499, 2500,
+                   2999, 3000, 3499, 3500, 3999, 4000, 4999, 5000, 5012]
+        body = "".join(f"@{i}\n{'A'*n}\n+\n{'5'*n}\n" for i,n in enumerate(lengths))
+        a, _ = qc.analyse(self.put("a.fq", body), self.out)
+        lengths_csv = self.profiles("Single", "length_bp")
+        self.assertEqual([int(r["count"]) for r in lengths_csv], [2]*10)
+        self.assertEqual(lengths_csv[-1]["upper"], "")
+        self.assertEqual((a["min_bp"], a["max_bp"], a["reads_lt_1kb"]), (1, 5012, 4))
+        self.assertEqual(a["reads_lt_1kb_pct"], 20)
+        self.assertEqual(a["mean_bp"], sum(lengths)/len(lengths))
+
+    def test_score_edges(self):
+        qual = "".join(chr(q + 33) for q in (0, 9, 10, 19, 20, 29, 30, 93))
+        a, _ = qc.analyse(self.put("a.fq", f"@q\nACGTACGT\n+\n{qual}\n"), self.out)
+        scores = self.profiles("Single", "base_phred")
+        self.assertEqual([int(r["count"]) for r in scores], [2]*4)
+        self.assertEqual((a["q20_base_pct"], a["q30_base_pct"]), (50, 25))
+
+    def test_unclassified_and_pooled_weights(self):
+        self.put("NB01/1.fq")
+        self.put("unclassified/2.fq", "@other\nAA\n+\nII\n")
+        a, b, t = qc.analyse(self.inp, self.out)
+        self.assertEqual((a["reads_share_pct"], b["reads_share_pct"]), (50, 50))
+        self.assertAlmostEqual(a["bases_share_pct"], 100*4/6, places=5)
+        self.assertEqual(t["q30_bases"], 3)
+        self.assertEqual(t["q30_base_pct"], 50)
+        self.assertEqual([int(r["count"]) for r in self.profiles("Total", "base_phred")],
+                         [1, 1, 1, 3])
+        self.assertEqual(sum(float(r["percent"]) for r in self.profiles("Total", "length_bp")), 100)
+
     def test_demo(self):
         qc.demo(self.inp)
         rows = qc.analyse(self.inp, self.out)
         self.assertEqual((len(rows), rows[-1]["reads"]), (5, 1000))
+        self.assertEqual((rows[-1]["bases"], rows[-1]["q20_bases"]), (1667491, 1600391))
+        for row in rows:
+            for metric, key in [("length_bp", "reads"), ("base_phred", "bases")]:
+                data = self.profiles(row["barcode"], metric)
+                self.assertEqual(sum(int(r["count"]) for r in data), row[key])
 
     @unittest.skipUnless(shutil.which("Rscript"), "Rscript required")
     def test_r_report(self):
@@ -90,7 +131,7 @@ class FastqTest(unittest.TestCase):
                        cwd=ROOT, check=True)
         pdf = (self.out / "report.pdf").read_bytes()
         self.assertTrue(pdf.startswith(b"%PDF"))
-        self.assertEqual(pdf.count(b"/Type /Page "), 2)
+        self.assertEqual(pdf.count(b"/Type /Page "), 4)
         with (self.out / "summary.csv").open() as file:
             rows = list(csv.DictReader(file))
         self.assertEqual(rows[-1]["reads"], "10")
