@@ -13,7 +13,9 @@ SUFFIXES = (".fastq.gz", ".fq.gz", ".fastq", ".fq")
 BARCODE = re.compile(r"(?:barcode|nb)0*([1-9][0-9]{0,2})", re.I)
 BASES = re.compile(rb"[ACGTURYSWKMBDHVNacgturyswkmbdhvn]+")
 QUALITY = re.compile(rb"[!-~]+")
-LOW = re.compile(rb"[!-4]")  # Phred+33 scores below 20
+# Upper bounds are inclusive. The final length band is open ended.
+LENGTH_LIMITS = (499, 999, 1499, 1999, 2499, 2999, 3499, 3999, 4999)
+QUALITY_LIMITS = (9, 19, 29, 93)
 
 
 def inputs(root):
@@ -46,7 +48,7 @@ def inputs(root):
     return groups
 
 
-def records(path):
+def read_lengths(path, scores):
     opener = gzip.open if path.name.lower().endswith(".gz") else open
     with opener(path, "rb") as handle:
         for number, line in enumerate(handle, 1):
@@ -56,7 +58,16 @@ def records(path):
                     and BASES.fullmatch(seq) and len(seq) == len(qual)
                     and QUALITY.fullmatch(qual)):
                 raise ValueError(f"{path.name}, record {number}: invalid four-line FASTQ")
-            yield len(seq), len(qual) - len(LOW.findall(qual))
+            scores.update(qual)
+            yield len(seq)
+
+
+def records(path):
+    """Compatibility iterator returning length and Q20 base count for each read."""
+    scores = Counter()
+    for length in read_lengths(path, scores):
+        yield length, sum(n for char, n in scores.items() if char >= 53)
+        scores.clear()
 
 
 def quantile(counts, rank, weighted=False):
@@ -79,27 +90,65 @@ def summarise(label, files, counts, high):
                 q20_bases=high, q20_base_pct=round(high * 100 / bases, 4))
 
 
-def analyse(root, out):
-    groups = inputs(root)
-    total = Counter()
-    total_high = 0
-    rows = []
-    for label, files in groups.items():
-        counts = Counter()
-        group_high = 0
-        for path in files:
-            for length, high in records(path):
-                counts[length] += 1
-                group_high += high
-        rows.append(summarise(label, len(files), counts, group_high))
-        total.update(counts)
-        total_high += group_high
-    rows.append(summarise("Total", sum(row["files"] for row in rows), total, total_high))
-    out.mkdir(parents=True, exist_ok=False)
-    with (out / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+def profile(label, counts, scores):
+    """Return a full grid of bins including zeroes, ordered by lower bound."""
+    from bisect import bisect_left
+    for metric, values, limits, start in [
+            ("length_bp", counts, LENGTH_LIMITS, 1),
+            ("base_phred", scores, QUALITY_LIMITS, 0)]:
+        ends = list(limits)
+        if metric == "length_bp":
+            ends.append(None)
+        bins = [0] * len(ends)
+        for value, n in values.items():
+            bins[bisect_left(limits, value)] += n
+        denominator = sum(bins)
+        for lo, hi, n in zip([start] + [v + 1 for v in limits], ends, bins):
+            yield dict(barcode=label, metric=metric, lower=lo, upper=hi,
+                       count=n, percent=round(100*n/denominator, 6))
+
+
+def add_group(label, nfiles, counts, scores, rows, profiles):
+    high = sum(n for q, n in scores.items() if q >= 20)
+    row = summarise(label, nfiles, counts, high)
+    row.update(min_bp=min(counts), max_bp=max(counts),
+               mean_bp=round(row["bases"]/row["reads"], 2),
+               reads_lt_1kb=sum(n for bp, n in counts.items() if bp < 1000),
+               q30_bases=sum(n for q, n in scores.items() if q >= 30))
+    row["reads_lt_1kb_pct"] = round(100*row["reads_lt_1kb"]/row["reads"], 4)
+    row["q30_base_pct"] = round(100*row["q30_bases"]/row["bases"], 4)
+    rows.append(row)
+    profiles.extend(profile(label, counts, scores))
+
+
+def write_csv(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def analyse(root, out):
+    if out.exists():
+        raise FileExistsError(f"Choose a new output directory: {out}")
+    groups = inputs(root)
+    totals, qualities = Counter(), Counter()
+    rows, profiles = [], []
+    for label, files in groups.items():
+        counts, encoded = Counter(), Counter()
+        for path in files:
+            counts.update(read_lengths(path, encoded))
+        scores = Counter({char - 33: n for char, n in encoded.items()})
+        add_group(label, len(files), counts, scores, rows, profiles)
+        totals.update(counts)
+        qualities.update(scores)
+    add_group("Total", sum(row["files"] for row in rows), totals, qualities, rows, profiles)
+    for row in rows:
+        for unit in ("reads", "bases"):
+            row[unit + "_share_pct"] = round(100*row[unit]/rows[-1][unit], 6)
+    out.mkdir(parents=True, exist_ok=False)
+    write_csv(out / "summary.csv", rows)
+    write_csv(out / "profiles.csv", profiles)
     return rows
 
 
@@ -116,7 +165,10 @@ def demo(root):
                 length = max(80, round(rng.gauss(bp, spread)))
                 seq = ("ACGT" * ((length+3)//4))[:length]
                 poor = round(length * low)
-                handle.write(f"@synthetic-{i}-{j}\n{seq}\n+\n{'+'*poor}{'I'*(length-poor)}\n")
+                weak = poor // 4
+                mid = (length - poor) * (i + 1) // 10
+                qual = "&"*weak + "+"*(poor-weak) + ":"*mid + "I"*(length-poor-mid)
+                handle.write(f"@synthetic-{i}-{j}\n{seq}\n+\n{qual}\n")
 
 
 def main():

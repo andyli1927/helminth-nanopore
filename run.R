@@ -20,8 +20,9 @@ run_qc <- function(input = NULL, out = NULL, python = Sys.getenv("HNAP_PYTHON", 
   status <- system2(python, c("qc.py", mode, "--out", shQuote(out)))
   if (status != 0L) stop("FASTQ processing failed. See the Python message above.")
   rows <- read.csv(file.path(out, "summary.csv"), stringsAsFactors = FALSE)
-  render_report(rows, file.path(out, "report.pdf"), demo)
-  message("Saved summary.csv and report.pdf in ", normalizePath(out))
+  profiles <- read.csv(file.path(out, "profiles.csv"), stringsAsFactors = FALSE)
+  render_report(rows, file.path(out, "report.pdf"), demo, profiles = profiles)
+  message("Saved summary.csv, profiles.csv and report.pdf in ", normalizePath(out))
   invisible(rows)
 }
 

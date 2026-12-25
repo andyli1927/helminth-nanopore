@@ -1,6 +1,6 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.1.0 · Local FASTQ quality control for RStudio and Python**
+**v0.2.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
@@ -14,7 +14,7 @@ demo_results <- run_qc()
 View(demo_results)
 ```
 
-Look in the newly printed results directory for **report.pdf** and **summary.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+Look in the newly printed results directory for **report.pdf**, **summary.csv** and **profiles.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
 
 ## Use a local dataset
 
@@ -32,14 +32,35 @@ run_results <- run_qc("~/data/my-run/fastq_pass")
 
 ## Read the results
 
+Start with the PDF overview for barcode yield, median length, N50 and Q20 base percentage. The following pages compare read lengths and quality distributions for up to eight groups at a time. All output is descriptive. Short reads are counted and retained.
+
+**Demo example.** BC04 contributes 8.4% of all reads but only 3.0% of the bases. Its mean length is below the run average, and 76 of its 84 reads are shorter than 1,000 bp. This describes the distribution. It does not diagnose the cause.
+
+### summary.csv
+
 | Metric | Definition |
 | --- | --- |
 | reads, bases | Number of records and total sequence length in the supplied files |
 | p10_bp, median_bp, p90_bp | Nearest-rank 10th and 90th percentiles and ordinary median of read lengths |
 | n50_bp | Length of the read that reaches half the bases when sorted longest first |
 | q20_bases, q20_base_pct | Count and percentage of individual bases with Phred scores at least 20 |
+| min_bp, mean_bp, max_bp | Minimum, arithmetic mean and maximum length in bp |
+| reads_lt_1kb, reads_lt_1kb_pct | Count and percentage of reads strictly shorter than 1,000 bp |
+| q30_bases, q30_base_pct | Count and percentage of bases with Phred scores of 30 or higher |
+| reads_share_pct, bases_share_pct | Group share of all supplied reads or bases, including unclassified records |
 
-The Total row pools all observations. Percentages use the total base count within the row. Base quality is distinct from the read-level threshold used during an upstream export. The input's filtering history must be checked separately. Read quality and length alone cannot establish organism, gene, site coverage or genotype.
+The Total row pools all observations. The original ten v0.1 columns are retained in order. New columns follow them. Base quality is distinct from the read-level threshold used during an upstream export. The input's filtering history must be checked separately. Read quality and length alone cannot establish organism, gene, site coverage or genotype.
+
+### profiles.csv
+
+Each barcode and the pooled Total have ten length bands and four base quality bands. Bounds are inclusive. The last length band has a blank upper bound and includes all reads at least 5,000 bp long. Zero-count bands are explicit. Each percentage uses the number of reads (length_bp) or bases (base_phred) within that group. The two metrics have different denominators. Exclude Total when aggregating groups.
+
+To inspect a run in R, use the printed output directory in place of the example path.
+
+```r
+profiles <- read.csv("results/my-run/profiles.csv")
+subset(profiles, metric == "length_bp" & barcode != "Total" & lower < 1000)
+```
 
 ## Terminal and verification
 
@@ -51,7 +72,7 @@ python3 qc.py --demo --out results/python-demo
 python3 -m unittest discover -s tests -v
 ```
 
-Use `Rscript --vanilla run.R /path/to/run results/new-run` for both outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for just the table. Tests use generated examples. The R integration test skips when Rscript is unavailable.
+Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.
 
 ## Data handling
 
