@@ -26,6 +26,25 @@ article,.panel{background:white;border:1px solid var(--light);border-radius:13px
 #switcher{margin-top:20px}#run,#baseline{max-width:min(310px,75vw)}#studyScope{margin:0 0 18px;gap:16px}.studybars{margin-top:18px;overflow:auto;max-height:440px}.studyrow{display:grid;width:100%;grid-template-columns:24% 1fr 16% 15%;gap:12px;text-align:right;border:0;border-bottom:1px solid #e1ecee;border-radius:0;padding:16px 8px;align-items:center}.studyrow:hover{background:#ecf6f5}.rname{text-align:left;overflow-wrap:anywhere}.rname small{display:block;font-weight:400}.diff{color:#44617a}.studyrow .track{height:18px}.studyrow b,.diff{overflow-wrap:anywhere}
 @media(max-width:620px){.studyrow{grid-template-columns:1fr 26% 23%;gap:6px;padding:12px 4px}.studyrow .track{grid-column:1/-1;grid-row:2}.studyrow .rname{grid-row:1;grid-column:1}.studyrow b{grid-row:1;grid-column:2}.studyrow .diff{grid-row:1;grid-column:3}nav{gap:12px}nav button{font-size:12px}#studyScope{gap:9px}}
 @media print{#switcher,#studyScope{display:none}.studybars{max-height:none;overflow:visible}}
+/* Constrain wide labels and allow only tables and dense histograms to scroll. */
+nav{flex-wrap:wrap;gap:0 18px}
+.bar,.controls,label,select,.mast>div{min-width:0;max-width:100%}
+.bar{max-width:1180px}
+.plot-scroll{overflow-x:auto}
+#plot{min-width:415px}
+.bin b{white-space:nowrap}
+#balance .yield{grid-template-columns:88px minmax(20px,1fr) 61px}
+.scroll{overscroll-behavior-inline:contain}
+.scroll th:first-child,.scroll td:first-child{position:sticky;left:0;background:#f4f7f9}
+@media(max-width:560px){
+ nav{gap:0 10px}nav button{font-size:12px;padding:9px 0}
+ #plot{min-width:340px}
+ #scope,#studyScope{align-items:stretch;width:100%}
+ #baseline,#run,#measure{max-width:67vw}
+ .tiles article strong{font-size:clamp(19px,5.6vw,24px)}
+ .studyrow{grid-template-columns:minmax(0,1fr) 27% 25%}
+}
+@media print{.plot-scroll{overflow:visible}.scroll th:first-child,.scroll td:first-child{position:static}}
 </style>
 </head>
 <body>
@@ -43,7 +62,7 @@ article,.panel{background:white;border:1px solid var(--light);border-radius:13px
 </div>
 <noscript>Open this file with JavaScript enabled for the interactive controls.</noscript>
 <div id="content" aria-live="polite"></div>
-<footer>HNAP 0.5.0 &nbsp;·&nbsp; Local read QC &nbsp;·&nbsp; Q20 and Q30 describe individual bases. These measurements do not establish target identity or genotype.</footer>
+<footer>HNAP 0.6.0 &nbsp;·&nbsp; Local read QC &nbsp;·&nbsp; Q20 and Q30 describe individual bases. These measurements do not establish target identity or genotype.</footer>
 </main>
 <script id="payload" type="text/plain">__HNAP_PAYLOAD__</script>
 <script>
@@ -86,7 +105,7 @@ function overview(){
  }).join("");
  rowsForExport=sel;
  return '<div class="tiles">'+totals+'</div><div class="plots"><section class="panel"><div class="flex"><h2>Barcode balance</h2><div class="seg">'+["reads","bases"].map(u=>'<button data-unit="'+u+'" aria-pressed="'+(unit===u)+'">'+(u==="reads"?"Reads":"Bases")+'</button>').join("")+'</div></div><p>Choose a bar to focus. Choose it again to reset.</p><div id="balance">'+bars+'</div><small>Shares use all '+num(total)+' '+unit+' in scope.</small></section>'+
- '<section class="panel"><div class="flex"><h2>Read length</h2><small>'+(group.value||"All visible groups")+'</small></div><p>Read count by length band · lower bounds in kb</p><div id="plot">'+bins+'</div><div class="legend">'+dot("#d0894b","Below 1 kb")+dot("#3c76a3","1 kb or longer")+'</div></section></div>'+
+ '<section class="panel"><div class="flex"><h2>Read length</h2><small>'+(group.value||"All visible groups")+'</small></div><p>Read count by length band · lower bounds in kb</p><div class="plot-scroll"><div id="plot">'+bins+'</div></div><div class="legend">'+dot("#d0894b","Below 1 kb")+dot("#3c76a3","1 kb or longer")+'</div></section></div>'+
  '<section class="panel"><div class="flex"><h2>Barcode metrics</h2><div class="legend">'+["Below Q10","Q10–19","Q20–29","Q30+"].map((s,i)=>dot(palettes[i],s)).join("")+'</div></div>'+table(["Group","Reads","Bases","Median bp","N50 bp","<1 kb","Q20+","Q30+","Quality mix"],body)+'</section>';
 }
 function comparison(){
