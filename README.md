@@ -1,6 +1,6 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.2.0 · Local FASTQ quality control for RStudio and Python**
+**v0.3.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
@@ -62,6 +62,28 @@ profiles <- read.csv("results/my-run/profiles.csv")
 subset(profiles, metric == "length_bp" & barcode != "Total" & lower < 1000)
 ```
 
+## Compare a previous table with your summary
+
+Version 0.3 adds an optional R comparison module. The QC engine and its original overview report retain their v0.2.0 label. Keep the comparison inputs and outputs private. For the demo, save the following artificial values as `expected.csv` and use a fresh output directory.
+
+```csv
+barcode,reads,share_pct,mean_bp,median_bp
+NB01,420,42.00,1693,1691.5
+NB02,180,18.00,1152,1142
+NB03,316,31.60,2214,NR
+NB04,84,8.40,587,NR
+```
+
+```r
+source("run.R")
+source("compare.R")
+run_qc(out="results/example")
+checks <- compare_qc("results/example/summary.csv", "expected.csv", "results/comparison")
+View(checks)
+```
+
+The comparison accepts NB01, BC01 and barcode01 for the same group. Include one row per selected group. Shares use the combined count of selected groups. See `scope.csv` for excluded groups. In `comparison.pdf` and `comparison.csv`, Match means exact counts or medians, or agreement after rounding the mean to whole bp and the percentage to two decimal places (half up). Review flags discrepancies. An empty cell or NR produces New and is excluded from the agreement count. Rounded input values must use these conventions. Only the four descriptive metrics above are compared.
+
 ## Terminal and verification
 
 From the project directory, run one or more of these commands. Each output directory must be new.
@@ -70,10 +92,11 @@ From the project directory, run one or more of these commands. Each output direc
 Rscript --vanilla run.R --demo
 python3 qc.py --demo --out results/python-demo
 python3 -m unittest discover -s tests -v
+Rscript --vanilla test_compare.R
 ```
 
 Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.
 
 ## Data handling
 
-Keep private inputs outside the repository. Output tables and plots omit sequences, read names and paths, but aggregate results can still be confidential. Review staged changes before sharing. The ignore file is a convenience, not access control. This prototype has only been tested on synthetic data.
+Keep private inputs outside the repository. Output tables and plots omit sequences, read names and paths, but aggregate results can still be confidential. Review staged changes before sharing. The ignore file is a convenience, not access control. All bundled tests use synthetic data.
