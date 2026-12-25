@@ -1,6 +1,6 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.5.0 · Local FASTQ quality control for RStudio and Python**
+**v0.6.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
@@ -15,6 +15,30 @@ View(demo_results)
 ```
 
 Look in the newly printed results directory for **report.pdf**, **summary.csv** and **profiles.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+
+## Export a manuscript figure and descriptive statistics
+
+From the RStudio project, choose an existing HNAP output folder containing summary.csv and profiles.csv from the same run. Use a new destination. For example, to make a synthetic figure with jsonlite installed, run the following commands.
+
+```r
+source("run.R")
+source("figures.R")
+run_qc(out="results/figure-demo")
+tables <- export_figures("results/figure-demo", "results/figure-output")
+View(tables$groups)
+```
+
+The exporter writes a 7 × 5.75 inch vector PDF and one PNG per page at 600 dpi (4,200 × 3,450 pixels). Each page shows up to six groups. Read and base shares use the complete selection across all pages. Set `dpi=300` for smaller images. Unclassified reads are excluded by default. Use `include_unclassified=TRUE` to retain them, or `nb_labels=TRUE` to display NB instead of BC labels. The input files stay unchanged.
+
+| Output | Use |
+| --- | --- |
+| barcode-qc.pdf and barcode-qc-01.png | Read and base shares, base quality bands and within-group length distribution |
+| groups.csv | Underlying group counts, shares, median, N50 and mean lengths |
+| lengths.csv and quality.csv | Counts, bounds and denominators for each band. A blank upper limit is open-ended |
+| totals.csv | Selected and excluded counts plus pooled descriptive measures |
+| caption.txt and methods.txt | Draft caption, definitions, output resolution and software version |
+
+Read fractions use reads as their denominator. Base quality percentages use individual bases. Mean length is the ratio of selected bases to selected reads. No hypothesis tests are applied to reads from a single run. These aggregate exports can contain confidential results.
 
 ## Compare multiple experiments
 
@@ -156,9 +180,14 @@ python3 -m unittest discover -s tests -v
 Rscript --vanilla test_compare.R
 Rscript --vanilla test_dashboard.R
 Rscript --vanilla test_study.R
+Rscript --vanilla test_figures.R
 ```
 
 Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.
+
+## Browser layout checks
+
+Run **Dashboard layout** manually under GitHub Actions. The Chrome test uses synthetic values only and checks 320, 390, 768 and 1,440 px widths, screen overflow, control clipping, panel overlap, the comparison and run views, barcode selection and CSV download. The layout-screens artifact contains synthetic screenshots for seven days. Wide tables and charts can scroll inside their panels. This suite checks the offline dashboard template. It does not cover the optional Shiny host, Safari or physical devices.
 
 ## Data handling
 

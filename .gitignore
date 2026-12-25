@@ -31,3 +31,10 @@ private/
 # Data-bearing dashboard exports
 *.html
 !/dashboard-template.html
+
+# Generated figure and test artifacts
+barcode-qc-*.png
+caption.txt
+methods.txt
+layout-screens/
+node_modules/
