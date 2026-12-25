@@ -1,6 +1,6 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.4.0 · Local FASTQ quality control for RStudio and Python**
+**v0.5.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
@@ -15,6 +15,38 @@ View(demo_results)
 ```
 
 Look in the newly printed results directory for **report.pdf**, **summary.csv** and **profiles.csv**. The demo creates 1,000 artificial reads split across four temporary folders, then removes the temporary files. Expect 420, 180, 316 and 84 reads. No project samples are bundled.
+
+## Compare multiple experiments
+
+The v0.5 R workflow creates an offline dashboard from a CSV register of runs. Open the RStudio project, install jsonlite if necessary and try three artificial runs in a new folder.
+
+```r
+source("study.R")
+demo_study()
+```
+
+Choose a baseline and switch between read count, base count, mean length, fraction below 1 kb, Q20+ and Q30+ base fractions. Select a chart row for the corresponding run dashboard. Export CSV follows the visible view. Comparisons use each run's own counts. The baseline differences for percentages are in percentage points. Unclassified reads start excluded. Only supplied files are represented. If a run contains only unclassified reads, its overview shows those records, while excluding them in Compare runs gives zero reads and unavailable rates.
+
+### Add your own experiments
+
+Create a private folder outside the repository. For each experiment copy the HNAP summary.csv and profiles.csv into a separate subfolder. In the parent folder create a UTF-8 file named runs.csv. For example, these rows refer to folders called first and second beside the register.
+
+```csv
+run_id,title,folder,kind,expected
+Run-01,First run,first,real,
+Run-02,Second run,second,real,
+```
+
+Add one row per independent run. To include a previous table, enter its CSV path in the optional expected column. All relative paths are resolved from the register. Use local aliases for run IDs and titles as both appear in the HTML. The folder paths are not included. Run IDs must start with a letter or digit and can contain up to 48 letters, digits, hyphens, periods or underscores.
+
+```r
+source("study.R")
+build_study(file.choose())  # select runs.csv
+```
+
+This saves study.html next to the register. To update it later, use a fresh output file, e.g. `build_study(file.choose(), output="updated-study.html")`. A one-row register opens directly in the run overview. A second run enables Compare runs. The optional Shiny launcher remains single-run.
+
+The register rejects mixed demo/real labels, repeated IDs, repeated folders and identical dashboard metrics and profiles, including reordered copies. It cannot identify all reprocessed exports from the same run. Verify independence and comparable filtering before interpretation. Barcodes are never assumed to identify the same samples across runs. A matching aggregate signature is a reason to review the source, not proof of duplication.
 
 ## Interactive dashboard
 
@@ -123,6 +155,7 @@ python3 qc.py --demo --out results/python-demo
 python3 -m unittest discover -s tests -v
 Rscript --vanilla test_compare.R
 Rscript --vanilla test_dashboard.R
+Rscript --vanilla test_study.R
 ```
 
 Use `Rscript --vanilla run.R /path/to/run results/new-run` for all three outputs or `python3 qc.py --input /path/to/run --out results/csv-only` for both CSVs. Tests use generated examples. The R integration test skips when Rscript is unavailable.

@@ -1,7 +1,7 @@
 # Local, portable QC dashboard. Run from the HNAP project root.
 source("compare.R", local=TRUE)
 
-dashboard_html <- function(summary_csv, profiles_csv, expected_csv=NULL,
+dashboard_data <- function(summary_csv, profiles_csv, expected_csv=NULL,
                            title="Sequencing run", demo=FALSE) {
   if (!requireNamespace("jsonlite",quietly=TRUE)) stop("Install jsonlite first.")
   read_qc <- function(file,fields) {
@@ -56,8 +56,17 @@ dashboard_html <- function(summary_csv, profiles_csv, expected_csv=NULL,
     checks$barcode <- as.character(checks$barcode)
   }
   stopifnot(is.character(title),length(title)==1,!is.na(title),nchar(title)<=100)
-  payload <- jsonlite::toJSON(list(title=title,demo=isTRUE(demo),rows=data,
-             lens=lengths,quality=quality,checks=checks),auto_unbox=TRUE,
+  list(title=title,demo=isTRUE(demo),rows=data,
+       lens=lengths,quality=quality,checks=checks)
+}
+
+dashboard_html <- function(summary_csv, profiles_csv, expected_csv=NULL,
+                           title="Sequencing run", demo=FALSE) {
+  render_dashboard(dashboard_data(summary_csv,profiles_csv,expected_csv,title,demo))
+}
+
+render_dashboard <- function(dataset) {
+  payload <- jsonlite::toJSON(dataset,auto_unbox=TRUE,
              na="null",null="null",digits=NA)
   template <- paste(readLines("dashboard-template.html",encoding="UTF-8",warn=FALSE),collapse="\n")
   # Base64 makes title and other data inert inside the document.
