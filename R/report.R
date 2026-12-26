@@ -29,7 +29,7 @@ render_report <- function(rows, file, demo = FALSE, preview = FALSE, profiles = 
   scale <- max(d$p90_bp)
   n_pages <- length(pages) * if (is.null(profiles)) 1 else 2
   footer <- function(i) {
-    word(924, 660, sprintf("v0.2.0    /    %d of %d", i, n_pages), 11, sea, TRUE, "right")
+    word(924, 660, sprintf("v1.0.0    /    %d of %d", i, n_pages), 11, sea, TRUE, "right")
   }
   for (page in seq_along(pages)) {
     grid.newpage()
