@@ -19,6 +19,91 @@ function fixture(id, factor) {
 }
 const markup=fs.readFileSync("dashboard-template.html","utf8");
 const html=runs=>markup.replace("__HNAP_PAYLOAD__",Buffer.from(JSON.stringify(runs)).toString("base64"));
+// The workspace opens from disk. Only artificial QC records are used here.
+async function testWorkspace(browser){
+ const path=require("node:path"), os=require("node:os");
+ const url=p=>require("node:url").pathToFileURL(p).href;
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),"hnap-test-"));
+ try{
+  const run=path.join(root,"demo");
+  require("node:child_process").execFileSync("python3",["qc.py","--demo","--out",run]);
+  const files=["summary.csv","profiles.csv","run-manifest.json"].map(n=>path.join(run,n));
+  const preview=path.join(root,"preview.html");
+  require("node:child_process").execFileSync("python3",["workspace.py","--run","Trial",run,"--out",preview]);
+  for(const width of [320,390,768,1440]){
+   const page=await browser.newPage({viewport:{width,height:900}});
+   page.setDefaultTimeout(6000);
+   const errors=[];
+   page.on("pageerror",err=>errors.push(err.message));
+   page.on("request",req=>{if(/^https?:/.test(req.url()))errors.push("External request")});
+   const check=async state=>{
+    const issues=await page.evaluate(()=>{
+     const list=[];
+     if(document.documentElement.scrollWidth>innerWidth+1)list.push("page overflow");
+     for(const el of document.querySelectorAll("button,.tile,.card,nav,input:not([type=file])")){
+      if(el.clientWidth && el.scrollWidth>el.clientWidth+2)list.push("clipped "+el.id);
+     }
+     return list;
+    });
+    assert.deepEqual([...errors,...issues],[],width+" "+state+" "+[...errors,...issues].join(", "));
+    await page.screenshot({path:"layout-screens/"+width+"-workspace-"+state+".png",fullPage:true});
+    console.log("PASS workspace",width,state);
+   };
+   await page.goto(url(preview));
+   await page.waitForSelector("#tiles strong");
+   assert.equal(await page.textContent("#tiles strong"),"1,000");
+   await check("overview");
+   await page.click('[data-id="BC04"]');
+   assert.equal(await page.textContent("#tiles strong"),"84");
+   await page.click("#tabReport");
+   assert.match(await page.innerText("#report"),/1,000 reads/);
+   await check("report");
+   await page.click("#tabNotes");
+   const note="Example </script> & $& observation";
+   await page.fill("#memo",note);
+   await page.click("#addProject");
+   await page.fill("#name","New project");
+   await page.click("#confirm");
+   await page.waitForSelector("#empty");
+   await page.click("#emptyImport");
+   await page.fill("#name","Test import");
+   await page.setInputFiles("#files",files);
+   await check("import");
+   await page.click("#confirm");
+   await page.waitForSelector("#tiles strong");
+   assert.equal(await page.textContent("#tiles strong"),"1,000");
+   await page.click("#importRun");
+   await page.fill("#name","Second copy");
+   await page.setInputFiles("#files",files);
+   await page.click("#confirm");
+   await page.waitForSelector("#problem:not(:empty)");
+   assert.match(await page.textContent("#problem"),/already in this project/);
+   await page.click("#cancel");
+   const pending=page.waitForEvent("download");
+   await page.click("#save");
+   const snapshot=path.join(root,"saved-"+width+".html");
+   await (await pending).saveAs(snapshot);
+   await page.goto(url(snapshot));
+   await page.waitForSelector("#tiles strong");
+   assert.equal(await page.locator(".project").count(),2);
+   await page.click("#tabNotes");
+   assert.equal(await page.inputValue("#memo"),note);
+   await page.click(".project:last-child");
+   await page.click("#tabNotes");
+   assert.equal(await page.inputValue("#memo"),"");
+   await page.click("#remove");
+   await page.click("#confirm");
+   await page.waitForSelector("#empty");
+   await page.click("#removeProject");
+   await page.click("#confirm");
+   assert.equal(await page.locator(".project").count(),1);
+   assert.deepEqual(errors,[]);
+   console.log("PASS workspace save, reopen and remove",width);
+   await page.close();
+  }
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+}
+
 async function main(){
  const browser=await chromium.launch({channel:"chrome",headless:true});
  fs.mkdirSync("layout-screens",{recursive:true});
@@ -83,6 +168,7 @@ async function main(){
    await single.close();
    console.log("PASS",width,"single-run");
   }
+  await testWorkspace(browser);
  } finally {await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

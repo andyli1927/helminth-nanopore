@@ -1,8 +1,37 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.8.0 · Local FASTQ quality control for RStudio and Python**
+**v0.9.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once per pass and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
+
+## Open the offline workspace
+
+Extract the ZIP and double-click **Workspace.html** in Finder. No RStudio, Shiny, local server or sign-in is needed for reviewing results. Use a current browser with Web Crypto enabled. Keep private files out of the public repository.
+
+1. Rename **My project** or press **+** to add a project.
+2. Choose **Import run**, give the run a name and select `summary.csv`, `profiles.csv` and `run-manifest.json` together from one completed HNAP run (v0.7 or later). Use Command-click on Mac. Only these three files are needed.
+3. Select a barcode to focus the metrics and histogram. The balance chart and summary table retain all groups, including unclassified reads. Use **Notes** to record observations. **Report preview** always includes the whole run and its notes. Use **Print / Save PDF** to print this view.
+4. Click **Save workspace** and keep the downloaded HTML. Reopen that copy to resume. Changes reside in memory until saved. The workspace stores all imported aggregate tables, their output checksums, labels, dates and notes. It omits raw reads, source paths and input file digests.
+
+Use a trusted run record. The browser checks both CSVs against its SHA-256 values and checks totals, length bands and base quality counts. It rejects identical table pairs in one project and keeps demo and real runs separate. These checks do not establish that different runs are independent. The generated report is a new view of the tables. It does not verify or embed the original PDF. **Remove run** only affects the workspace copy. Empty projects can also be removed while at least one other project remains.
+
+### Create a preloaded workspace
+
+Use Python from the project directory. The following example makes synthetic results in a fresh directory, then creates a private HTML file.
+
+```sh
+python3 qc.py --demo --out results/workspace-demo
+python3 workspace.py --project "Demo study" --run "First run" results/workspace-demo --out results/demo.html
+```
+
+Repeat `--run "Run label" folder` to add another run. In R, supply a named vector of existing result directories. The R helper uses Python and does not call the RStudio file picker.
+
+```r
+source("Workspace.R")
+open_workspace(c("First run" = "results/workspace-demo"), project="Demo study")
+```
+
+To process new FASTQ inputs, use the guided workflow or Python commands below. Use the matching software archive when replaying older runs.
 
 ## Start in RStudio
 
@@ -233,7 +262,7 @@ Preview a folder with `python3 qc.py --input /path/to/run --preview`. Use `Rscri
 
 ## Browser layout checks
 
-Run **Dashboard layout** manually under GitHub Actions. The Chrome test uses synthetic values only and checks 320, 390, 768 and 1,440 px widths, screen overflow, control clipping, panel overlap, the comparison and run views, barcode selection and CSV download. The layout-screens artifact contains synthetic screenshots for seven days. Wide tables and charts can scroll inside their panels. This suite checks the offline dashboard template. It does not cover the optional Shiny host, Safari or physical devices.
+Run **Dashboard layout** manually under GitHub Actions. The Chrome test exercises workspace import, switching projects, notes, saving, reopening and report preview. It uses synthetic values only and checks 320, 390, 768 and 1,440 px widths, screen overflow, control clipping, panel overlap, the comparison and run views, barcode selection and CSV download. The layout-screens artifact contains synthetic screenshots for seven days. Wide tables and charts can scroll inside their panels. This suite checks the offline dashboard and workspace. It does not cover the optional Shiny host, Safari or physical devices.
 
 ## Data handling
 

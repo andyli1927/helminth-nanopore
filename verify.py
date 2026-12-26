@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 ROOT = Path(__file__).resolve().parent
 RECORD = "run-manifest.json"
 TABLES = ("summary.csv", "profiles.csv")
@@ -140,7 +140,8 @@ def doctor(test=False):
         raise ValueError("Python 3.9+ is required")
     print("Python", platform.python_version(), platform.system(), platform.machine(), flush=True)
     for name in CORE + R_FILES + ("dashboard.R", "dashboard-template.html", "study.R",
-                                  "figures.R", "compare.R", "Start.R"):
+                                  "figures.R", "compare.R", "Start.R", "Workspace.R",
+                                  "workspace.py", "Workspace.html"):
         if not (ROOT / name).is_file():
             raise ValueError("Missing project file: " + name)
     r = shutil.which("Rscript")
@@ -156,7 +157,7 @@ def doctor(test=False):
           flush=True)
     if test:
         commands = [[sys.executable, "-m", "unittest", "discover", "-s", "tests"],
-                    [sys.executable, "-m", "unittest", "test_repro"]]
+                    [sys.executable, "-m", "unittest", "test_repro", "test_workspace"]]
         commands.extend([r, "--vanilla", name] for name in
                         ("test_compare.R", "test_dashboard.R", "test_study.R", "test_figures.R",
                          "test_guide.R"))

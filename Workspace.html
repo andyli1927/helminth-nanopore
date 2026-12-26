@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HNAP · Workspace</title>
+<style>
+:root{--ink:#153443;--muted:#526d78;--line:#dce5e9;--accent:#006e68;--mint:#dff4ed;--nav:#112e3a;--blue:#4772a7;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f8;color:var(--ink);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit;min-width:0;max-width:100%}button,select,input,textarea{border:1px solid #c9d8dd;background:white;border-radius:8px;padding:9px 13px}
+button,select{cursor:pointer;font-weight:550;font-size:13px}button:hover,select:hover{border-color:var(--accent);background:#eef7f6}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #31abac;outline-offset:2px}
+button.primary{color:white;background:var(--accent);border-color:var(--accent)}button.primary:hover{background:#005853}button.danger{color:#ac3721}
+button:disabled{opacity:.5;cursor:wait}h1,h2,h3,p{margin:0}h1,h2,h3,button,p,small,strong,span{overflow-wrap:anywhere}h1{font-size:clamp(24px,2.5vw,33px);letter-spacing:-.035em;line-height:1.2}h2{font-size:17px;letter-spacing:-.015em}h3{font-size:15px}p,small,.muted{color:var(--muted)}small{font-size:12px}button{line-height:1.42}
+[hidden]{display:none!important}.flex,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}.row>*,.flex>*{min-width:0}.row>.grow{flex:1 1 180px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.115em;text-transform:uppercase}
+#shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}#shell>div{min-width:0}aside{background:var(--nav);color:white;padding:24px 16px;display:flex;flex-direction:column;gap:23px}
+.brand{padding:0 8px;gap:12px}.brand b{font-size:21px;letter-spacing:.05em}.brand small{color:#abccd3}.brand svg{color:#68ddc9}
+aside .eyebrow{color:#a2bfc9;padding-left:9px}aside button{color:#d0dfe4;background:none;border-color:transparent;text-align:left}aside button:hover{background:#234656;border-color:#406372}aside .plus{font-size:21px;line-height:1;padding:4px 9px}
+#projects{margin-top:8px;display:grid;gap:5px}.project{display:grid;grid-template-columns:19px minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 10px;width:100%}.project[aria-pressed=true]{background:#204c56;color:#fff;box-shadow:inset 3px 0 #6ce0c5}.project svg{color:#8bd2ca}.project small{color:#e0efed}
+.foot{margin-top:auto;border-top:1px solid #365461;padding:19px 8px 0}.foot small{color:#a9c4ce;display:block;margin-top:7px}.led{display:inline-block;width:8px;height:8px;background:#6ce0c5;border-radius:50%;margin-right:7px}
+header{background:white;border-bottom:1px solid var(--line);padding:16px clamp(16px,3vw,42px)}header b{font-size:15px}header .primary{display:inline-flex;gap:8px;align-items:center}
+main{max-width:1320px;margin:auto;padding:28px clamp(16px,3vw,42px) 40px}#heading .eyebrow{color:var(--accent);margin-bottom:6px}.sub{margin-top:7px}.section{margin-top:21px}.card,.tile{border:1px solid var(--line);background:white;border-radius:13px;min-width:0;box-shadow:0 2px 4px #112e3a03}.card{padding:21px}
+#runBar select{max-width:min(360px,100%)}.chip{font-size:12px;border-radius:6px;padding:5px 9px;color:#00665a;background:var(--mint);display:inline-block}.chip.demo{background:#fff1dc;color:#8d4a11}
+nav{display:flex;gap:22px;flex-wrap:wrap;border-bottom:1px solid #d2dfe4;margin:16px 0 19px}nav button{background:none;padding:9px 0 11px;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:14px;color:var(--muted)}nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tile{padding:16px 18px}.tile strong{font-size:clamp(22px,2.1vw,32px);letter-spacing:-.04em;display:block;margin:5px 0 2px}.tile span{font-weight:550;color:var(--muted);font-size:13px}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;margin-top:16px}.scroll{overflow:auto;max-width:100%}
+#shares{max-height:235px;overflow:auto;margin-top:15px}.bar{display:grid;grid-template-columns:89px minmax(18px,1fr) 55px;align-items:center;gap:8px;text-align:left;width:100%;padding:10px 4px;border:0}.bar[aria-pressed=true]{background:#e9f7f3}.bar span:last-child{text-align:right}.track{background:#e9eff2;border-radius:4px;height:10px}.fill{display:block;background:#15877e;border-radius:4px;height:100%}
+#bins{height:204px;display:flex;min-width:396px;gap:5px;margin:15px 0 5px}.bin{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:end;text-align:center;align-items:center;gap:6px;font-size:11px}.bin i{width:82%;background:var(--blue);border-radius:4px 4px 0 0}.bin i.short{background:#cc713d}.bin span{color:var(--muted)}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;margin-top:14px}th,td{text-align:right;padding:11px 12px;border-bottom:1px solid #e4ecef}th{background:#f2f6f8;color:var(--muted);font-size:12px}td:first-child,th:first-child{text-align:left}tbody tr:last-child{font-weight:650;background:#f3faf8}
+#empty{padding:44px 22px;text-align:center}#empty p{max-width:480px;margin:12px auto 20px}#empty svg{color:var(--accent);margin-bottom:12px}
+#report{max-width:920px;margin:auto;padding:clamp(14px,3vw,40px)}#report h2{font-size:26px;margin:7px 0}#report .eyebrow{color:var(--accent)}#report p{white-space:pre-wrap}#report hr{border:0;border-top:2px solid var(--accent);margin:20px 0}textarea{width:100%;resize:vertical;min-height:140px;margin:8px 0}
+dialog{color:var(--ink);border:none;border-radius:16px;width:min(440px,94%);padding:26px;box-shadow:0 22px 85px #102d4033}dialog::backdrop{background:#0f283c66}dialog label{display:block;font-weight:600;margin:16px 0}dialog p{margin-top:9px}dialog input{display:block;width:100%;margin-top:7px}dialog .flex{justify-content:flex-end;margin-top:20px}
+#notice{color:var(--accent);font-size:13px;margin-top:10px}#problem{color:#a43124;font-size:13px}#dirty{font-size:12px;color:#8b4a14}.note{margin:12px 0;font-size:13px}
+@media(max-width:1100px){.plots{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){#shell{display:block}aside{padding:12px 15px;gap:10px}.foot{display:none}.brand{padding:0}aside .eyebrow{padding-left:0}#projects{display:flex;flex-wrap:wrap;max-height:124px;overflow:auto}.project{width:auto;max-width:100%;padding:7px 9px}header{padding:11px 15px}main{padding:20px 14px}.card{padding:15px}.tiles{gap:9px}.tile{padding:12px}.tile strong{font-size:clamp(17px,4.8vw,24px)}nav{gap:12px}nav button{font-size:13px}#runBar label{width:100%}.bar{grid-template-columns:80px minmax(12px,1fr) 49px;font-size:12px}#runBar select{max-width:100%;width:100%}#heading .grow{flex-basis:100%}}
+@media print{aside,header,#heading,#runBar,nav,#notice,.noPrint,#overview,#notes,#empty,dialog{display:none!important}#shell{display:block}main,#report{background:white;padding:0;max-width:none;border:0;box-shadow:none}body{background:white}#report[hidden]{display:block!important}th,td{padding:6px;font-size:10px}.scroll{overflow:visible}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="shell">
+<aside>
+<div class="brand flex"><svg width="30" height="32" viewBox="0 0 32 32" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 12v8M10 5v22M17 10v12M24 3v26M31 13v6"/></svg><b>HNAP</b><small>v0.9</small></div>
+<section><div class="row"><span class="eyebrow">Projects</span><button id="addProject" class="plus" aria-label="New project" title="New project">+</button></div><div id="projects"></div></section>
+<div class="foot"><span class="led"></span>Offline workspace<small>Use Save workspace to keep changes in a new HTML file. Keep it private.</small></div>
+</aside>
+<div>
+<header class="row"><b>QC workspace</b><div class="flex"><span id="dirty" hidden>Unsaved changes</span><button class="primary" id="save"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M2 13v4h16v-4"/></svg>Save workspace</button></div></header>
+<main>
+<div id="heading" class="row"><div class="grow"><div class="eyebrow" id="count"></div><h1 id="projectName">Opening workspace…</h1></div><div class="flex"><button id="renameProject">Rename</button><button class="danger" id="removeProject" hidden>Remove empty project</button><button id="importRun" class="primary">+ Import run</button></div></div>
+<p id="notice" role="status"></p>
+<section id="empty" class="section card" hidden>
+<svg width="55" height="46" viewBox="0 0 55 46" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h17l6 6h23v25H4z"/><path d="M16 34V24m8 10V20m8 14v-6m8 6V22"/></svg>
+<h2>Bring a QC run into this project</h2><p>Choose the three HNAP files together from one results folder. The two CSVs are checked against the run record on this device.</p>
+<button id="emptyImport" class="primary">Choose run files</button><p>summary.csv · profiles.csv · run-manifest.json</p>
+</section>
+<div id="working" hidden>
+<div id="runBar" class="row section"><div class="flex grow"><label for="run">Run</label><select id="run"></select><span class="chip" id="mode"></span></div><div class="flex"><button id="renameRun">Rename run</button><button id="csv">Export summary</button></div></div>
+<nav aria-label="Run views"><button id="tabOverview">Overview</button><button id="tabReport">Report preview</button><button id="tabNotes">Notes</button></nav>
+<section id="overview">
+<div class="row"><div class="flex"><label for="group">Focus</label><select id="group"></select></div><small id="coverage"></small></div>
+<div class="tiles section" id="tiles"></div>
+<div class="plots">
+<section class="card"><h2>Barcode balance</h2><p class="sub">Share of all reads · Select a group to focus</p><div id="shares"></div></section>
+<section class="card"><h2>Read length</h2><p class="sub" id="histScope"></p><div class="scroll"><div id="bins"></div></div><small>Lower bound in bp · Orange marks reads below 1 kb</small></section>
+</div>
+<section class="section card"><h2>Run summary</h2><div class="scroll" id="table"></div></section>
+</section>
+<section id="report" class="card" hidden></section>
+<section id="notes" class="card" hidden><h2>Run notes</h2><p class="note">Notes appear in the report. Save the workspace to keep your edits.</p><label for="memo">Observations</label><textarea id="memo" maxlength="4000" placeholder="Add context for this run…"></textarea><div class="row"><small id="length"></small><button id="remove" class="danger">Remove run</button></div></section>
+</div>
+</main>
+</div>
+</div>
+<dialog id="modal"><form id="edit"><h2 id="dialogTitle"></h2><p id="hint"></p><label id="label">Name<input id="name" required maxlength="80" autocomplete="off"></label>
+<label id="fileLabel" hidden>Run files<input type="file" id="files" multiple accept=".csv,.json"></label>
+<p id="problem" role="alert"></p><div class="flex"><button type="button" id="cancel">Cancel</button><button type="submit" id="confirm" class="primary">Save</button></div></form></dialog>
+<script id="seed" type="application/json">[]</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const original="<!doctype html>\n"+document.documentElement.outerHTML;
+const seed=$("seed").outerHTML;
+const projects=JSON.parse($("seed").textContent);
+const tables=["summary.csv","profiles.csv"];
+const fmt=n=>n.toLocaleString("en-US"), pct=(v,n)=> (100*v/n).toFixed(2)+"%";
+const requireValue=(ok,msg="Invalid QC tables. Choose original HNAP outputs.")=>{if(!ok)throw Error(msg)};
+const cache=new WeakMap();
+let pi=0,ri=0,focusGroup="Total",tab="Overview",action="",dirty=false;
+const project=()=>projects[pi], current=()=>project().runs[ri];
+function mark(){dirty=true;$("dirty").hidden=false;$("notice").textContent=""}
+function tell(s){$("notice").textContent=s}
+function csvRows(text,columns){
+  const [header,...lines]=text.trimEnd().split(/\r?\n/), keys=header.split(",");
+  requireValue(keys.every(k=>/^[a-z][a-z0-9_]*$/.test(k))&&new Set(keys).size===keys.length && columns.every(k=>keys.includes(k)) && lines.length>0);
+  return lines.map(line=>{
+    const fields=line.split(",");
+    requireValue(fields.every(v=>/^(?:[0-9]+(?:[.][0-9]+)?|BC[0-9]{2,3}|Single|Unclassified|Total|base_phred|length_bp)?$/.test(v)));
+    requireValue(fields.length===keys.length);
+    return Object.fromEntries(columns.map(k=>{
+      const value=fields[keys.indexOf(k)];
+      if(k==="barcode"||k==="metric")return [k,value];
+      if(k==="upper"&&value==="")return [k,null];
+      const n=Number(value);
+      requireValue(/^\d+(\.\d+)?$/.test(value)&&Number.isSafeInteger(n*(k==="median_bp"?2:1)));
+      return [k,n];
+    }));
+  });
+}
+function parse(t){
+  const sumKeys=["files","reads","bases","q20_bases","q30_bases","reads_lt_1kb"];
+  const rows=csvRows(t[tables[0]],["barcode",...sumKeys,"median_bp","n50_bp"]);
+  const bins=csvRows(t[tables[1]],["barcode","metric","lower","upper","count"]);
+  const groups=new Map(rows.map(r=>[r.barcode,r]));
+  const total=groups.get("Total"), parts=rows.filter(r=>r!==total);
+  requireValue(total&&parts.length&&groups.size===rows.length&&bins.length===14*rows.length);
+  for(const row of rows){
+    requireValue(/^(Total|Single|Unclassified|BC\d{2,3})$/.test(row.barcode)&&row.files>0&&row.reads>0&&
+      row.bases>=row.reads&&row.median_bp>0&&row.n50_bp>0&&row.q30_bases<=row.q20_bases&&row.q20_bases<=row.bases);
+    row.lengths=[];row.quality=[];
+  }
+  const lengths=[1,500,1000,1500,2000,2500,3000,3500,4000,5000],quality=[0,10,20,30];
+  for(const b of bins){
+    const r=groups.get(b.barcode),len=b.metric==="length_bp";
+    requireValue(r&&(len||b.metric==="base_phred"));
+    const starts=len?lengths:quality, values=len?r.lengths:r.quality, i=starts.indexOf(b.lower);
+    requireValue(i>=0 && values[i]===undefined && b.upper===(i+1<starts.length?starts[i+1]-1:len?null:93));
+    values[i]=b.count;
+  }
+  const sum=values=>values.reduce((a,b)=>a+b,0);
+  for(const r of rows){
+    requireValue(sum(r.lengths)===r.reads&&sum(r.quality)===r.bases&&r.lengths[0]+r.lengths[1]===r.reads_lt_1kb&&
+      r.quality[3]===r.q30_bases&&r.quality[2]+r.quality[3]===r.q20_bases);
+  }
+  for(const k of sumKeys)requireValue(sum(parts.map(r=>r[k]))===total[k]);
+  for(const k of ["lengths","quality"])total[k].forEach((v,i)=>requireValue(sum(parts.map(r=>r[k][i]))===v));
+  return {parts,total,groups};
+}
+async function validate(run){
+  requireValue(["demo","fastq"].includes(run.mode)&&typeof run.version==="string"&&typeof run.date==="string"&&Number.isFinite(Date.parse(run.date)),"Invalid run metadata.");
+  requireValue(window.crypto?.subtle,"Open this file locally in a browser with Web Crypto enabled.");
+  for(const key of tables){
+    const bytes=new TextEncoder().encode(run.tables[key]);
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    const hex=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+    requireValue(hex===run.digests[key],key+" differs from the run record. Choose matching files.");
+  }
+  cache.set(run,parse(run.tables));
+}
+async function readFiles(files,name){
+  const selected=new Map(Array.from(files,f=>[f.name,f]));
+  requireValue(files.length===3 && ["run-manifest.json",...tables].every(n=>selected.has(n)),
+               "Choose exactly summary.csv, profiles.csv and run-manifest.json together.");
+  for(const f of files)requireValue(f.size<=8388608,"Choose files under 8 MiB each.");
+  const m=JSON.parse(await selected.get("run-manifest.json").text());
+  requireValue(m.schema===1&&m.status==="complete"&&m.output_sha256,"Choose a completed HNAP run from v0.7 or later.");
+  const run={name,notes:"",mode:m.mode,version:m.hnap,date:m.created_utc,tables:{},digests:{}};
+  for(const k of tables){
+    run.tables[k]=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await selected.get(k).arrayBuffer());
+    run.digests[k]=m.output_sha256[k];
+  }
+  await validate(run);
+  for(const r of project().runs){
+    requireValue(r.mode===run.mode,"Create a separate project for demo and real runs.");
+    requireValue(!tables.every(k=>r.digests[k]===run.digests[k]),"These tables are already in this project.");
+  }
+  return run;
+}
+function download(text,mime,name){
+  const a=make("a"),url=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function save(){
+  const payload=JSON.stringify(projects).replaceAll("<","\\u003c");
+  const html=original.replace(seed,()=>'<script id="seed" type="application/json">'+payload+'<\/script>');
+  download(html,"text/html;charset=utf-8","HNAP-workspace.html");
+  dirty=false;$("dirty").hidden=true;tell("Download requested. Keep the new HTML file to reopen all projects and notes.");
+}
+function table(data){
+  const t=make("table"), head=t.createTHead().insertRow(),body=t.createTBody();
+  for(const label of ["Group","Reads","Bases","Median (bp)","N50 (bp)","Q20+","Q30+"])head.append(make("th",label));
+  for(const r of [...data.parts,data.total]){
+    const tr=body.insertRow();
+    for(const v of [r.barcode,fmt(r.reads),fmt(r.bases),fmt(r.median_bp),fmt(r.n50_bp),
+                    pct(r.q20_bases,r.bases),pct(r.q30_bases,r.bases)])tr.insertCell().textContent=v;
+  }
+  return t;
+}
+function focusOn(label){
+  const {parts,total,groups}=cache.get(current());
+  focusGroup=label;$("group").value=label;
+  const r=groups.get(label);
+  $("tiles").replaceChildren();
+  for(const [title,value,unit] of [
+    ["Reads",fmt(r.reads),pct(r.reads,total.reads)+" of run"],
+    ["Bases",fmt(r.bases),fmt(Math.round(r.bases/r.reads))+" bp mean length"],
+    ["Median length",fmt(r.median_bp)+" bp",fmt(r.n50_bp)+" bp N50"],
+    ["Q20+ bases",pct(r.q20_bases,r.bases),pct(r.q30_bases,r.bases)+" Q30+"]
+  ]){
+    const tile=make("div",undefined,"tile");
+    tile.append(make("span",title),make("strong",value),make("small",unit));$("tiles").append(tile);
+  }
+  $("histScope").textContent=(label==="Total"?"All groups":label)+" · "+fmt(r.reads)+" reads";
+  $("bins").replaceChildren();
+  r.lengths.forEach((n,i)=>{
+    const b=make("div",undefined,"bin"),bar=make("i"),lower=[1,500,1000,1500,2000,2500,3000,3500,4000,5000][i];
+    bar.style.height=145*n/Math.max(...r.lengths)+"px";if(i<2)bar.className="short";
+    b.title=fmt(n)+" reads ("+pct(n,r.reads)+")";
+    const label=n<100000?fmt(n):n.toLocaleString("en-US",{notation:"compact",maximumFractionDigits:1});
+    b.append(make("b",label),bar,make("span",lower+(i===9?"+":"")));$("bins").append(b);
+  });
+  for(const b of $("shares").children)b.setAttribute("aria-pressed",String(b.dataset.id===label));
+}
+function renderReport(){
+  const run=current(),host=$("report");host.replaceChildren();if(!run)return;
+  const data=cache.get(run),t=data.total;
+  const top=make("div",undefined,"row"),print=make("button","Print / Save PDF","noPrint");
+  print.onclick=()=>window.print();
+  top.append(make("span","HNAP  /  QC report","eyebrow"),print);
+  host.append(top,make("h2",project().name),make("p",run.name+" · "+(run.mode==="demo"?"Synthetic demo":"Local FASTQ")+" · "+run.date.slice(0,10)+" UTC"),make("hr"));
+  host.append(make("h3","All groups"),make("p",fmt(t.files)+" files contributed "+fmt(t.reads)+" reads and "+fmt(t.bases)+" bases. "+
+    pct(t.reads_lt_1kb,t.reads)+" of reads were shorter than 1 kb. Base quality percentages use all bases in each row.","sub"));
+  const box=make("div",undefined,"scroll");box.append(table(data));host.append(box);
+  if(run.notes.trim())host.append(make("h3","Run notes","section"),make("p",run.notes,"sub"));
+  host.append(make("p","HNAP QC "+run.version+" · Summary and profile tables matched their recorded checksums. This view includes every supplied group. It does not repeat the FASTQ analysis.","note"));
+}
+function showTab(next){
+  tab=next;
+  for(const name of ["Overview","Report","Notes"]){
+    $(name.toLowerCase()).hidden=next!==name;
+    $("tab"+name).setAttribute("aria-pressed",String(next===name));
+  }
+  if(next==="Report")renderReport();
+}
+function render(){
+  $("projects").replaceChildren();
+  projects.forEach((p,i)=>{
+    const btn=make("button",undefined,"project");
+    btn.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M1.5 3h6l2 2h7v10h-15z"/></svg>';
+    btn.append(make("span",p.name),make("small",p.runs.length));
+    btn.setAttribute("aria-pressed",String(pi===i));
+    btn.onclick=()=>{pi=i;ri=0;tab="Overview";tell("");render()};$("projects").append(btn);
+  });
+  const p=project(),run=current();
+  $("count").textContent=p.runs.length+(p.runs.length===1?" run":" runs");
+  $("removeProject").hidden=!!run||projects.length===1;
+  $("projectName").textContent=p.name;$("empty").hidden=!!run;$("working").hidden=!run;
+  if(!run){$("report").replaceChildren();return}
+  $("run").replaceChildren(...p.runs.map((r,i)=>new Option(r.name,i)));$("run").value=ri;
+  $("mode").textContent=run.mode==="demo"?"Synthetic demo":"Local FASTQ";
+  $("mode").className="chip"+(run.mode==="demo"?" demo":"");
+  const data=cache.get(run);
+  $("coverage").textContent="✓ CSV checks passed · "+fmt(data.total.files)+" files · "+run.date.slice(0,10)+" UTC";
+  $("group").replaceChildren(new Option("All groups","Total"),...data.parts.map(r=>new Option(r.barcode,r.barcode)));
+  $("shares").replaceChildren();
+  for(const r of data.parts){
+    const b=make("button",undefined,"bar"),base=make("span",undefined,"track"),fill=make("i",undefined,"fill");
+    b.dataset.id=r.barcode;fill.style.width=100*r.reads/data.total.reads+"%";base.append(fill);
+    b.append(make("span",r.barcode),base,make("span",pct(r.reads,data.total.reads)));
+    b.onclick=()=>focusOn(focusGroup===r.barcode?"Total":r.barcode);$("shares").append(b);
+  }
+  $("memo").value=run.notes;$("length").textContent=run.notes.length+" / 4000";
+  $("table").replaceChildren(table(data));focusOn("Total");renderReport();showTab(tab);
+}
+function edit(kind){
+  action=kind;$("edit").reset();$("problem").textContent="";
+  const config={
+    addProject:["New project","Give this collection of runs a name.","","Create project"],
+    renameProject:["Rename project","This changes the workspace label.",project().name,"Rename"],
+    renameRun:["Rename run","Your original files keep their names.",current()?.name,"Rename"],
+    importRun:["Import a QC run","Select summary.csv, profiles.csv and run-manifest.json together from the same results folder.","","Import run"],
+    removeProject:["Remove empty project?","Only the empty project in this workspace will be removed.","","Remove project"],
+    remove:["Remove run?","Remove this run and its notes from the workspace? Your original files stay on disk.","","Remove run"]
+  }[kind];
+  $("dialogTitle").textContent=config[0];$("hint").textContent=config[1];$("name").value=config[2];
+  $("confirm").textContent=config[3];$("label").hidden=$("name").disabled=kind.startsWith("remove");
+  $("fileLabel").hidden=kind!=="importRun";$("files").required=kind==="importRun";
+  $("modal").showModal();
+}
+$("edit").onsubmit=async e=>{
+  e.preventDefault();const name=$("name").value.trim(),p=project();
+  $("problem").textContent="";$("confirm").disabled=$("cancel").disabled=true;
+  try{
+    if(!action.startsWith("remove")){
+      requireValue(name,"Enter a name.");
+      const list=action.endsWith("Project")?projects:p.runs;
+      const target=action==="renameProject"?p:action==="renameRun"?current():null;
+      requireValue(!list.some(x=>x!==target&&x.name.toLowerCase()===name.toLowerCase()),"That name is already in use.");
+    }
+    if(action==="importRun"){
+      const run=await readFiles($("files").files,name);
+      ri=p.runs.push(run)-1;tab="Overview";
+    }else if(action==="addProject"){
+      pi=projects.push({name,runs:[]})-1;ri=0;tab="Overview";
+    }else if(action==="renameProject")p.name=name;
+    else if(action==="renameRun")current().name=name;
+    else if(action==="removeProject"&&!p.runs.length&&projects.length>1){projects.splice(pi,1);pi=ri=0;tab="Overview"}
+    else if(action==="remove"){p.runs.splice(ri,1);ri=0;tab="Overview"}
+    mark();render();$("modal").close();
+  }catch(err){$("problem").textContent=err instanceof SyntaxError?"Invalid run record. Choose the original JSON.":err.message}
+  finally{$("confirm").disabled=$("cancel").disabled=false}
+};
+$("modal").oncancel=e=>{if($("confirm").disabled)e.preventDefault()};
+$("cancel").onclick=()=>$("modal").close();
+$("memo").oninput=e=>{current().notes=e.target.value;$("length").textContent=e.target.value.length+" / 4000";mark()};
+$("group").onchange=e=>focusOn(e.target.value);
+$("run").onchange=e=>{ri=Number(e.target.value);tab="Overview";render()};
+$("csv").onclick=()=>download(current().tables["summary.csv"],"text/csv","summary.csv");
+for(const view of ["Overview","Report","Notes"])$("tab"+view).onclick=()=>showTab(view);
+window.addEventListener("beforeprint",()=>{if(current())renderReport()});
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+async function start(){
+  if(!projects.length)projects.push({name:"My project",runs:[]});
+  for(const p of projects)for(const r of p.runs)await validate(r);
+  $("save").onclick=save;
+  for(const kind of ["renameProject","addProject","renameRun","importRun","remove","removeProject"])$(kind).onclick=()=>edit(kind);
+  $("emptyImport").onclick=()=>edit("importRun");
+  render();
+}
+start().catch(err=>{$("projectName").textContent="Unable to open workspace";tell(err.message)});
+</script>
+</body>
+</html>

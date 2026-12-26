@@ -41,3 +41,6 @@ node_modules/
 
 # Private input digests and output inventory
 run-manifest.json
+
+# Only the empty workspace belongs in source control
+!/Workspace.html
