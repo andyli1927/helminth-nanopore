@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "0.9.0"
+VERSION = "1.0.0"
 ROOT = Path(__file__).resolve().parent
 RECORD = "run-manifest.json"
 TABLES = ("summary.csv", "profiles.csv")

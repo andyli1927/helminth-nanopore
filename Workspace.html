@@ -40,7 +40,7 @@ dialog{color:var(--ink);border:none;border-radius:16px;width:min(440px,94%);padd
 <body>
 <div id="shell">
 <aside>
-<div class="brand flex"><svg width="30" height="32" viewBox="0 0 32 32" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 12v8M10 5v22M17 10v12M24 3v26M31 13v6"/></svg><b>HNAP</b><small>v0.9</small></div>
+<div class="brand flex"><svg width="30" height="32" viewBox="0 0 32 32" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 12v8M10 5v22M17 10v12M24 3v26M31 13v6"/></svg><b>HNAP</b><small>v1.0</small></div>
 <section><div class="row"><span class="eyebrow">Projects</span><button id="addProject" class="plus" aria-label="New project" title="New project">+</button></div><div id="projects"></div></section>
 <div class="foot"><span class="led"></span>Offline workspace<small>Use Save workspace to keep changes in a new HTML file. Keep it private.</small></div>
 </aside>
@@ -82,7 +82,8 @@ const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const original="<!doctype html>\n"+document.documentElement.outerHTML;
 const seed=$("seed").outerHTML;
-const projects=JSON.parse($("seed").textContent);
+const saved=JSON.parse($("seed").textContent);
+const projects=Array.isArray(saved)?saved:saved.projects;
 const tables=["summary.csv","profiles.csv"];
 const fmt=n=>n.toLocaleString("en-US"), pct=(v,n)=> (100*v/n).toFixed(2)+"%";
 const requireValue=(ok,msg="Invalid QC tables. Choose original HNAP outputs.")=>{if(!ok)throw Error(msg)};
@@ -173,7 +174,7 @@ function download(text,mime,name){
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 function save(){
-  const payload=JSON.stringify(projects).replaceAll("<","\\u003c");
+  const payload=JSON.stringify({projects,pi,ri,tab,focusGroup}).replaceAll("<","\\u003c");
   const html=original.replace(seed,()=>'<script id="seed" type="application/json">'+payload+'<\/script>');
   download(html,"text/html;charset=utf-8","HNAP-workspace.html");
   dirty=false;$("dirty").hidden=true;tell("Download requested. Keep the new HTML file to reopen all projects and notes.");
@@ -317,7 +318,11 @@ async function start(){
   $("save").onclick=save;
   for(const kind of ["renameProject","addProject","renameRun","importRun","remove","removeProject"])$(kind).onclick=()=>edit(kind);
   $("emptyImport").onclick=()=>edit("importRun");
+  if(Number.isInteger(saved.pi)&&projects[saved.pi])pi=saved.pi;
+  if(Number.isInteger(saved.ri)&&project().runs[saved.ri])ri=saved.ri;
+  if(["Overview","Report","Notes"].includes(saved.tab))tab=saved.tab;
   render();
+  if(current()&&cache.get(current()).groups.has(saved.focusGroup))focusOn(saved.focusGroup);
 }
 start().catch(err=>{$("projectName").textContent="Unable to open workspace";tell(err.message)});
 </script>

@@ -31,6 +31,12 @@ class WorkspaceTest(unittest.TestCase):
     def build(self):
         workspace.build_workspace(self.dest, "Study", [("One", self.folder)])
 
+    def test_release_labels(self):
+        for file in ("R/report.R", "dashboard-template.html", "figures.R", "compare.R"):
+            self.assertIn(verify.VERSION, (verify.ROOT / file).read_text(encoding="utf-8"))
+        label = "v" + verify.VERSION.rsplit(".", 1)[0]
+        self.assertIn(">" + label + "<", workspace.TEMPLATE.read_text(encoding="utf-8"))
+
     def test_private_inputs_excluded(self):
         self.build()
         html = self.dest.read_text(encoding="utf-8")

@@ -1,8 +1,14 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.9.0 · Local FASTQ quality control for RStudio and Python**
+**v1.0.0 · Local FASTQ quality control for RStudio and Python**
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once per pass and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
+
+## Quick start
+
+Open `Helminth-Nanopore.Rproj` in RStudio and click **Source** in `Start.R`. Choose **1** to select one FASTQ inside a barcode folder for a whole run, **3** to process only one file or **4** for the demo. Check the group counts, press Return for a new output folder and choose **1** for full replay. Select **Open the verified run in the workspace** to review results. Press **0** to finish.
+
+The guided workflow builds `workspace.html` after verification. It sits beside the original CSVs, PDF and run record. You can open it directly from Finder. To make a fresh workspace from previous results, choose **6** and pick their `run-manifest.json`. The original folder stays unchanged. To resume notes or edits, open the HTML copy you saved in the browser.
 
 ## Open the offline workspace
 
@@ -11,7 +17,7 @@ Extract the ZIP and double-click **Workspace.html** in Finder. No RStudio, Shiny
 1. Rename **My project** or press **+** to add a project.
 2. Choose **Import run**, give the run a name and select `summary.csv`, `profiles.csv` and `run-manifest.json` together from one completed HNAP run (v0.7 or later). Use Command-click on Mac. Only these three files are needed.
 3. Select a barcode to focus the metrics and histogram. The balance chart and summary table retain all groups, including unclassified reads. Use **Notes** to record observations. **Report preview** always includes the whole run and its notes. Use **Print / Save PDF** to print this view.
-4. Click **Save workspace** and keep the downloaded HTML. Reopen that copy to resume. Changes reside in memory until saved. The workspace stores all imported aggregate tables, their output checksums, labels, dates and notes. It omits raw reads, source paths and input file digests.
+4. Click **Save workspace** and keep the downloaded HTML. Reopen that copy to resume the selected project, run, view and barcode focus. Changes reside in memory until saved. The workspace stores all imported aggregate tables, their output checksums, labels, dates and notes. It omits raw reads, source paths and input file digests.
 
 Use a trusted run record. The browser checks both CSVs against its SHA-256 values and checks totals, length bands and base quality counts. It rejects identical table pairs in one project and keeps demo and real runs separate. These checks do not establish that different runs are independent. The generated report is a new view of the tables. It does not verify or embed the original PDF. **Remove run** only affects the workspace copy. Empty projects can also be removed while at least one other project remains.
 
@@ -44,14 +50,15 @@ Open `Helminth-Nanopore.Rproj`, open **Start.R** and click **Source**. Alternati
 | 3 · Single FASTQ | Pick one file. Only this file is counted. |
 | 4 · Demo | Use the built-in artificial data. |
 | 5 · Check saved results | Pick a trusted run-manifest.json from v0.7 or later. This checks only the saved outputs. |
+| 6 · Open saved results | Choose a run record. Check all recorded outputs and create a new workspace under `results/`. |
 
 Check the displayed folder, groups and file counts before starting. Preview lists files without reading FASTQ records. It cannot confirm sample identity. If group labels or file counts change before processing, the guide stops. A new timestamped folder under `results/` is suggested. You can type another unused destination. Enter **0** at a menu to cancel or finish.
 
 **Full replay** reads the inputs twice and verifies both recalculated tables. **Integrity only** reads them once and compares saved outputs with the newly written record. The Console reports files completed and also shows progress every 100,000 reads within a large file. Progress by file count does not predict elapsed time.
 
-After verification, open the PDF, view the summary table or create an offline dashboard if jsonlite is available. The dashboard contains private aggregate data and is outside the manifest. Run `hnap_guide()` to start again. To capture the next run in R, use `result <- hnap_guide()` and inspect `result$folder` and `result$summary`.
+After verification, open the workspace, open the PDF, view the summary table or create an additional dashboard if jsonlite is available. Both HTML views contain private aggregate data and are outside the manifest. Run `hnap_guide()` to start again. To capture the next run in R, use `result <- hnap_guide()` and inspect `result$folder`, `result$summary` and `result$workspace`.
 
-Keep the matching software archive for full replay of earlier runs. Use the v0.7 software for a v0.7 replay. The desktop file picker depends on your R installation. The folder-path option also works in a standard interactive R console.
+Keep the matching software archive for full replay of earlier runs. Use the v0.7 software for a v0.7 replay. The whole-run picker, cancellation and saved-run picker were tested in RStudio 2026.12.1+304 with R 4.5.2 on Apple Silicon. The folder-path option also works in a standard interactive R console.
 
 ## Try the demo with R commands
 
@@ -227,7 +234,7 @@ subset(profiles, metric == "length_bp" & barcode != "Total" & lower < 1000)
 
 ## Compare a previous table with your summary
 
-Version 0.3 adds an optional R comparison module. The QC engine and its original overview report retain their v0.2.0 label. Keep the comparison inputs and outputs private. For the demo, save the following artificial values as `expected.csv` and use a fresh output directory.
+The optional comparison module uses previously reported values for the same run. Keep the comparison inputs and outputs private. For the demo, save the following artificial values as `expected.csv` and use a fresh output directory.
 
 ```csv
 barcode,reads,share_pct,mean_bp,median_bp
@@ -262,7 +269,7 @@ Preview a folder with `python3 qc.py --input /path/to/run --preview`. Use `Rscri
 
 ## Browser layout checks
 
-Run **Dashboard layout** manually under GitHub Actions. The Chrome test exercises workspace import, switching projects, notes, saving, reopening and report preview. It uses synthetic values only and checks 320, 390, 768 and 1,440 px widths, screen overflow, control clipping, panel overlap, the comparison and run views, barcode selection and CSV download. The layout-screens artifact contains synthetic screenshots for seven days. Wide tables and charts can scroll inside their panels. This suite checks the offline dashboard and workspace. It does not cover the optional Shiny host, Safari or physical devices.
+Run **Dashboard layout** manually under GitHub Actions. The Chrome test exercises workspace import, changed-table rejection, switching projects, notes, saving, view restoration and report preview. It uses synthetic values only and checks 320, 390, 768 and 1,440 px widths, screen overflow, control clipping, panel overlap, the comparison and run views, barcode selection and CSV download. The layout-screens artifact contains synthetic screenshots for seven days. Wide tables and charts can scroll inside their panels. This suite checks the offline dashboard and workspace. It does not cover the optional Shiny host, Safari or physical devices.
 
 ## Data handling
 

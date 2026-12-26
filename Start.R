@@ -1,7 +1,8 @@
 # Open the HNAP project in RStudio, then click Source on this file.
-if (!all(file.exists(c("run.R", "qc.py", "verify.py", "R/report.R"))))
+if (!all(file.exists(c("run.R", "qc.py", "verify.py", "R/report.R",
+                         "Workspace.R", "Workspace.html", "workspace.py"))))
   stop("Open Helminth-Nanopore.Rproj first, then source Start.R.")
-suppressMessages(source("run.R", local=TRUE))
+source("Workspace.R", local=TRUE)
 
 # Picking a chunk is a portable way to select a run in the base R file dialog.
 hnap_run_folder <- function(path) {
@@ -40,10 +41,13 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
   }
   select_file <- function(hint) {
     message(hint)
-    tryCatch(pick(), error=function(e) {
+    path <- tryCatch(pick(), error=function(e) {
       if (grepl("cancel", conditionMessage(e), ignore.case=TRUE)) return("")
       stop(e)
     })
+    if (!length(path) || is.na(path[1]) || !nzchar(path[1])) return("")
+    if (length(path) != 1L) stop("Choose one file.")
+    path
   }
   text_path <- function(prompt) {
     s <- trimws(ask(prompt))
@@ -51,16 +55,17 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
     path.expand(s)
   }
 
-  cat("\nHNAP  0.8   |   Local FASTQ quality control\n")
+  cat("\nHNAP  1.0   |   Local FASTQ quality control\n")
   task <- choose(c("Whole run  -  pick one FASTQ inside a barcode folder",
                    "Whole run  -  enter the folder containing barcode folders",
                    "Single FASTQ file only",
                    "Try the synthetic demo",
-                   "Check saved results using run-manifest.json"),
+                   "Check saved results using run-manifest.json",
+                   "Open saved results in a new workspace"),
                  title="Choose a task. Enter 0 to cancel.")
   if (!task) return(cancel())
   python <- hnap_python()
-  if (task == 5L) {
+  if (task %in% c(5L, 6L)) {
     file <- select_file("Choose run-manifest.json from the saved results folder.")
     if (!nzchar(file)) return(cancel())
     if (basename(file) != "run-manifest.json" || dir.exists(file))
@@ -68,6 +73,13 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
     out <- dirname(normalizePath(file, mustWork=TRUE))
     verify_run(out, python=python)
     message("Saved files match the record. For a full replay use verify_run() with the original software.")
+    if (task == 6L) {
+      dir.create(results, recursive=TRUE, showWarnings=FALSE)
+      workspace <- open_workspace(c("Saved run"=out), out=tempfile("workspace-", tmpdir=results,
+                                   fileext=".html"), open=FALSE, python=python)
+      open(workspace)
+      return(invisible(list(folder=out, verification="integrity", workspace=workspace)))
+    }
     return(invisible(list(folder=out, verification="integrity")))
   }
 
@@ -103,10 +115,10 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
                   title="Start now? Full replay reads all inputs twice. Enter 0 to cancel.")
   if (!check) return(cancel())
 
-  message("[1/2] Running QC")
+  message("[1/3] Running QC")
   rows <- run_qc(input, out, python, progress=TRUE, expected_groups=spec)
   out <- normalizePath(out, mustWork=TRUE)
-  message("[2/2] Checking results")
+  message("[2/3] Checking results")
   if (check == 1L) {
     verify_run(out, input=input, demo=demo, python=python, progress=TRUE)
     verified <- "replay"
@@ -115,6 +127,10 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
     verified <- "integrity"
   }
 
+  message("[3/3] Building the offline workspace")
+  label <- if (demo) "Synthetic demo" else "QC run"
+  workspace <- open_workspace(setNames(out, label), out=file.path(out, "workspace.html"),
+                              open=FALSE, python=python)
   total <- rows[rows$barcode == "Total", ]
   fmt <- function(x) format(x, big.mark=",", scientific=FALSE, trim=TRUE)
   cat(sprintf("\nComplete   |   %s verified\n", verified))
@@ -125,9 +141,14 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
   actions <- c("Open PDF report", "View the summary table")
   if (requireNamespace("jsonlite", quietly=TRUE))
     actions <- c(actions, "Create and open an offline dashboard")
+  actions <- c(actions, "Open the verified run in the workspace")
   repeat {
     action <- choose(actions, title="Review results. Enter 0 to finish.")
     if (!action) break
+    if (action == length(actions)) {
+      open(workspace)
+      next
+    }
     if (action == 1L) open(file.path(out, "report.pdf"))
     if (action == 2L) view(rows)
     if (action == 3L) {
@@ -139,7 +160,8 @@ hnap_guide <- function(choose=utils::menu, pick=file.choose, ask=readline,
       open(dashboard)
     }
   }
-  invisible(list(folder=out, summary=rows, verification=verified, dashboard=dashboard))
+  invisible(list(folder=out, summary=rows, verification=verified, dashboard=dashboard,
+                 workspace=workspace))
 }
 
 if (interactive()) hnap_guide()

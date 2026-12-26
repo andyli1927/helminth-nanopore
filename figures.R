@@ -1,4 +1,4 @@
-# HNAP 0.6 | Publication figures and descriptive data from HNAP aggregate tables.
+# HNAP 1.0 | Publication figures and descriptive data from HNAP aggregate tables.
 source("dashboard.R",local=TRUE)
 
 figure_tables <- function(folder,include_unclassified=FALSE,nb_labels=FALSE) {
@@ -145,7 +145,7 @@ export_figures <- function(folder,out,include_unclassified=FALSE,nb_labels=FALSE
     "lower bound. The final column gives the percentage below 1,000 bp. ",
     "Rounding may affect displayed sums. These are descriptive summaries of the supplied files.")
   writeLines(cap,file.path(out,"caption.txt"))
-  writeLines(c("HNAP 0.6.0",R.version.string,paste("PNG dpi",dpi),
+  writeLines(c("HNAP 1.0.0",R.version.string,paste("PNG dpi",dpi),
       "groups.csv gives per-group counts, shares and within-group metrics. Lengths are in bp.",
       "lengths.csv and quality.csv contain inclusive bounds. Blank upper means open-ended.",
       "totals.csv gives selected aggregate metrics. Mean length = selected bases / selected reads.",

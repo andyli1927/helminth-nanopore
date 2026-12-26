@@ -28,6 +28,8 @@ async function testWorkspace(browser){
   const run=path.join(root,"demo");
   require("node:child_process").execFileSync("python3",["qc.py","--demo","--out",run]);
   const files=["summary.csv","profiles.csv","run-manifest.json"].map(n=>path.join(run,n));
+  const changed=path.join(root,"summary.csv");
+  fs.writeFileSync(changed,fs.readFileSync(files[0],"utf8")+"\n");
   const preview=path.join(root,"preview.html");
   require("node:child_process").execFileSync("python3",["workspace.py","--run","Trial",run,"--out",preview]);
   for(const width of [320,390,768,1440]){
@@ -79,12 +81,28 @@ async function testWorkspace(browser){
    await page.waitForSelector("#problem:not(:empty)");
    assert.match(await page.textContent("#problem"),/already in this project/);
    await page.click("#cancel");
+   await page.click("#importRun");
+   await page.fill("#name","Changed table");
+   await page.setInputFiles("#files",[changed,...files.slice(1)]);
+   await page.click("#confirm");
+   await page.waitForSelector("#problem:not(:empty)");
+   assert.match(await page.textContent("#problem"),/summary.csv differs/);
+   await page.click("#cancel");
+   await page.selectOption("#group","BC03");
+   await page.click("#tabReport");
    const pending=page.waitForEvent("download");
    await page.click("#save");
    const snapshot=path.join(root,"saved-"+width+".html");
    await (await pending).saveAs(snapshot);
    await page.goto(url(snapshot));
-   await page.waitForSelector("#tiles strong");
+   await page.waitForSelector("#report h2");
+   assert.equal(await page.textContent("#projectName"),"New project");
+   assert.equal(await page.textContent("#run option:checked"),"Test import");
+   await page.click("#tabOverview");
+   assert.equal(await page.inputValue("#group"),"BC03");
+   assert.equal(await page.textContent("#tiles strong"),"316");
+   console.log("PASS changed CSV rejected and saved view restored",width);
+   await page.click(".project:first-child");
    assert.equal(await page.locator(".project").count(),2);
    await page.click("#tabNotes");
    assert.equal(await page.inputValue("#memo"),note);

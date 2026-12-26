@@ -1,4 +1,4 @@
-# HNAP 0.3.0 | Compare aggregate QC metrics with a previously reported table.
+# HNAP 1.0.0 | Compare aggregate QC metrics with a previously reported table.
 # source("compare.R"); compare_qc("results/run/summary.csv", "expected.csv", "results/check")
 # Expected CSV header: barcode,reads,share_pct,mean_bp,median_bp
 # Supply one row per experimental barcode. Leave unreported values blank.
@@ -80,7 +80,7 @@ compare_qc <- function(summary_csv, expected_csv, out) {
     grid.newpage()
     box(0,0,960,8,sea)
     word(36,34,"HELMINTH NANOPORE ANALYSIS PLATFORM",11,sea,TRUE)
-    word(924,34,"QC COMPARISON    /    v0.3.0",11,muted,TRUE,"right")
+    word(924,34,"QC COMPARISON    /    v1.0.0",11,muted,TRUE,"right")
     word(36,77,"Reported and recalculated values",27,ink,TRUE)
     word(924,77,sprintf("%d of %d matched",ok,n),16,if (ok==n) sea else warm,TRUE,"right")
     box(36,110,888,85,ink)
