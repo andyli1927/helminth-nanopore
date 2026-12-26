@@ -1,10 +1,30 @@
 # Helminth Nanopore Analysis Platform
 
-**v0.7.0 · Local FASTQ quality control for RStudio and Python**
+**v0.8.0 · Local FASTQ quality control for RStudio and Python**
 
-Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
+Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once per pass and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
-## Try the demo
+## Start in RStudio
+
+Open `Helminth-Nanopore.Rproj`, open **Start.R** and click **Source**. Alternatively, run `source("Start.R")` from the project Console. The numbered menus use base R. No Shiny installation is needed. For a first run, type **4** for the demo, press Return for the suggested folder and type **1** for full replay.
+
+| Selection | What to supply |
+| --- | --- |
+| 1 · Whole run | Pick one FASTQ inside a barcode folder. The guide finds its parent run and previews every group, including unclassified files. |
+| 2 · Whole run by path | Paste the folder containing the barcode folders. Spaces are fine. |
+| 3 · Single FASTQ | Pick one file. Only this file is counted. |
+| 4 · Demo | Use the built-in artificial data. |
+| 5 · Check saved results | Pick a trusted run-manifest.json from v0.7 or later. This checks only the saved outputs. |
+
+Check the displayed folder, groups and file counts before starting. Preview lists files without reading FASTQ records. It cannot confirm sample identity. If group labels or file counts change before processing, the guide stops. A new timestamped folder under `results/` is suggested. You can type another unused destination. Enter **0** at a menu to cancel or finish.
+
+**Full replay** reads the inputs twice and verifies both recalculated tables. **Integrity only** reads them once and compares saved outputs with the newly written record. The Console reports files completed and also shows progress every 100,000 reads within a large file. Progress by file count does not predict elapsed time.
+
+After verification, open the PDF, view the summary table or create an offline dashboard if jsonlite is available. The dashboard contains private aggregate data and is outside the manifest. Run `hnap_guide()` to start again. To capture the next run in R, use `result <- hnap_guide()` and inspect `result$folder` and `result$summary`.
+
+Keep the matching software archive for full replay of earlier runs. Use the v0.7 software for a v0.7 replay. The desktop file picker depends on your R installation. The folder-path option also works in a standard interactive R console.
+
+## Try the demo with R commands
 
 The core QC workflow requires Python 3.9+ and R 4.1+ with standard libraries. Tested on Apple Silicon with Python 3.11.9 and R 4.5.2. Open `Helminth-Nanopore.Rproj` in RStudio. Paste these lines into its Console.
 
@@ -204,12 +224,12 @@ From the project directory, run one or more of these commands. Each output direc
 
 ```sh
 Rscript --vanilla run.R --demo
-python3 qc.py --demo --out results/python-demo
+python3 qc.py --demo --progress --out results/python-demo
 python3 verify.py check results/python-demo --demo
 python3 verify.py doctor --test
 ```
 
-Use `Rscript --vanilla run.R /path/to/run results/new-run` for both CSVs, the report and the manifest, or `python3 qc.py --input /path/to/run --out results/csv-only` for the CSVs and manifest. Run `python3 verify.py check results/new-run --input /path/to/run` for a full replay. Without R, use `python3 -m unittest discover -s tests` and `python3 -m unittest test_repro` for the Python suites. R integration tests skip when Rscript is unavailable. Tests use generated examples.
+Preview a folder with `python3 qc.py --input /path/to/run --preview`. Use `Rscript --vanilla run.R /path/to/run results/new-run` for both CSVs, the report and the manifest, or `python3 qc.py --input /path/to/run --out results/csv-only` for the CSVs and manifest. Run `python3 verify.py check results/new-run --input /path/to/run` for a full replay. Without R, use `python3 -m unittest discover -s tests` and `python3 -m unittest test_repro` for the Python suites. R integration tests skip when Rscript is unavailable. Tests use generated examples.
 
 ## Browser layout checks
 

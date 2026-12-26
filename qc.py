@@ -51,7 +51,12 @@ def inputs(root):
     return groups
 
 
-def read_lengths(path, scores, digest=None):
+def inventory(groups):
+    """Only group labels and file counts go to the guided preview."""
+    return ",".join(f"{label}={len(files)}" for label, files in groups.items())
+
+
+def read_lengths(path, scores, digest=None, progress=False):
     opener = gzip.open if path.name.lower().endswith(".gz") else open
     with opener(path, "rb") as handle:
         for number, line in enumerate(handle, 1):
@@ -67,6 +72,8 @@ def read_lengths(path, scores, digest=None):
                     and QUALITY.fullmatch(qual)):
                 raise ValueError(f"{path.name}, record {number}: invalid four-line FASTQ")
             scores.update(qual)
+            if progress and number % 100000 == 0:
+                print(f"  {number:,} reads in current file", flush=True)
             yield len(seq)
 
 
@@ -136,10 +143,17 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def analyse(root, out, *, is_demo=False, expect_report=False):
+def analyse(root, out, *, is_demo=False, expect_report=False, progress=False,
+            expected_groups=None):
     if out.exists():
         raise FileExistsError(f"Choose a new output directory: {out}")
     groups = inputs(root)
+    if expected_groups is not None and inventory(groups) != expected_groups:
+        raise ValueError("Group or file counts changed. Review the input again.")
+    total_files = sum(map(len, groups.values()))
+    done = 0
+    if progress:
+        print(f"Reading 0/{total_files} files", flush=True)
     totals, qualities = Counter(), Counter()
     chunks = {}
     rows, profiles = [], []
@@ -148,7 +162,10 @@ def analyse(root, out, *, is_demo=False, expect_report=False):
         chunks[label] = []
         for path in files:
             digest = hashlib.sha256()
-            counts.update(read_lengths(path, encoded, digest))
+            counts.update(read_lengths(path, encoded, digest, progress))
+            done += 1
+            if progress and (done == total_files or done % max(1, total_files // 20) == 0):
+                print(f"Read {done}/{total_files} files  ({label})", flush=True)
             chunks[label].append(digest.hexdigest())
         chunks[label].sort()
         scores = Counter({char - 33: n for char, n in encoded.items()})
@@ -193,16 +210,27 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--input", type=Path)
     mode.add_argument("--demo", action="store_true")
-    parser.add_argument("--out", type=Path, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path)
+    target.add_argument("--preview", action="store_true",
+                        help="List group counts without opening FASTQ files")
+    parser.add_argument("--progress", action="store_true")
+    parser.add_argument("--expected-groups", help=argparse.SUPPRESS)
     parser.add_argument("--expect-report", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.preview and args.demo:
+        parser.error("--preview requires --input")
+    options = dict(expect_report=args.expect_report, progress=args.progress,
+                   expected_groups=args.expected_groups)
     try:
-        if args.demo:
+        if args.preview:
+            print(inventory(inputs(args.input)))
+        elif args.demo:
             with tempfile.TemporaryDirectory() as tmp:
                 demo(Path(tmp))
-                analyse(Path(tmp), args.out, is_demo=True, expect_report=args.expect_report)
+                analyse(Path(tmp), args.out, is_demo=True, **options)
         else:
-            analyse(args.input, args.out, expect_report=args.expect_report)
+            analyse(args.input, args.out, **options)
     except (OSError, EOFError, ValueError) as exc:
         parser.error(str(exc))
 

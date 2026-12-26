@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -32,6 +33,31 @@ class ReplayTests(unittest.TestCase):
         quiet = redirect_stdout(self.log)
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
+
+    def test_preview_does_not_parse_or_write(self):
+        self.a.write_text("not FASTQ")
+        result = subprocess.run([sys.executable, "qc.py", "--preview", "--input", str(self.source)],
+                                cwd=verify.ROOT, capture_output=True, check=True, text=True)
+        self.assertEqual(result.stdout.strip(), "BC01=1,BC02=1")
+        self.assertEqual(list(self.a.parent.iterdir()), [self.a])
+
+    def test_progress_is_optional_and_preserves_results(self):
+        dest = self.root / "with progress"
+        self.assertEqual(self.log.getvalue(), "")
+        qc.analyse(self.source, dest, progress=True, expected_groups="BC01=1,BC02=1")
+        self.assertIn("Read 2/2 files", self.log.getvalue())
+        self.assertNotIn("private", self.log.getvalue())
+        self.assertEqual(self.meta["output_sha256"], verify.load(dest)["output_sha256"])
+        verify.check(dest, self.source, progress=True)
+        self.assertEqual(self.log.getvalue().count("Read 2/2 files"), 2)
+
+    def test_preview_rejects_different_groups_with_same_file_count(self):
+        dest = self.root / "invalid"
+        spec = qc.inventory(qc.inputs(self.source))
+        self.a.parent.rename(self.source / "barcode03")
+        with self.assertRaisesRegex(ValueError, "counts changed"):
+            qc.analyse(self.source, dest, expected_groups=spec)
+        self.assertFalse(dest.exists())
 
     def test_privacy(self):
         for value in ("private", str(self.root), "ACGT", "IIII", "other.fq"):

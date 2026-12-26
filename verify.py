@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 ROOT = Path(__file__).resolve().parent
 RECORD = "run-manifest.json"
 TABLES = ("summary.csv", "profiles.csv")
@@ -103,7 +103,7 @@ def finish_report(folder, r_version):
     save(folder, meta)
 
 
-def check(folder, original=None, replay_demo=False):
+def check(folder, original=None, replay_demo=False, progress=False):
     meta = load(folder)
     verify_files(folder, meta)
     print("PASS saved outputs:", ", ".join(sorted(meta["output_sha256"])))
@@ -122,7 +122,7 @@ def check(folder, original=None, replay_demo=False):
             original = Path(tmp) / "fixture"
             original.mkdir()
             qc.demo(original)
-        qc.analyse(original, dest, is_demo=replay_demo)
+        qc.analyse(original, dest, is_demo=replay_demo, progress=progress)
         new = load(dest)
         if new["settings"] != meta["settings"]:
             raise ValueError("QC settings differ")
@@ -140,7 +140,7 @@ def doctor(test=False):
         raise ValueError("Python 3.9+ is required")
     print("Python", platform.python_version(), platform.system(), platform.machine(), flush=True)
     for name in CORE + R_FILES + ("dashboard.R", "dashboard-template.html", "study.R",
-                                  "figures.R", "compare.R"):
+                                  "figures.R", "compare.R", "Start.R"):
         if not (ROOT / name).is_file():
             raise ValueError("Missing project file: " + name)
     r = shutil.which("Rscript")
@@ -158,9 +158,19 @@ def doctor(test=False):
         commands = [[sys.executable, "-m", "unittest", "discover", "-s", "tests"],
                     [sys.executable, "-m", "unittest", "test_repro"]]
         commands.extend([r, "--vanilla", name] for name in
-                        ("test_compare.R", "test_dashboard.R", "test_study.R", "test_figures.R"))
+                        ("test_compare.R", "test_dashboard.R", "test_study.R", "test_figures.R",
+                         "test_guide.R"))
         for command in commands:
-            subprocess.run(command, cwd=ROOT, check=True, env=env)
+            if command[-1] == "test_guide.R":
+                # Expected failures are part of the guide tests. Show the log only on failure.
+                result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, text=True)
+                if result.returncode:
+                    print(result.stdout)
+                    result.check_returncode()
+                print("PASS guided workflow and error handling")
+            else:
+                subprocess.run(command, cwd=ROOT, check=True, env=env)
         print("PASS all local Python and R test suites")
 
 
@@ -171,6 +181,7 @@ def main():
     doctor_parser.add_argument("--test", action="store_true")
     checker = subs.add_parser("check")
     checker.add_argument("folder", type=Path)
+    checker.add_argument("--progress", action="store_true")
     mode = checker.add_mutually_exclusive_group()
     mode.add_argument("--input", type=Path)
     mode.add_argument("--demo", action="store_true")
@@ -182,7 +193,7 @@ def main():
         if args.action == "doctor":
             doctor(args.test)
         elif args.action == "check":
-            check(args.folder, args.input, args.demo)
+            check(args.folder, args.input, args.demo, args.progress)
         else:
             finish_report(args.folder, args.r_version)
     except (OSError, EOFError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
