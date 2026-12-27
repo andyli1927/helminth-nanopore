@@ -4,6 +4,18 @@
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once per pass and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
+## New to Nanopore data?
+
+[Read the illustrated guide (PDF, 3 pages)](HNAP-Quick-Guide.pdf) for a plain-language introduction and a step-by-step RStudio demo. No lab files or coding are needed for the demo.
+
+The figures use 1,000 synthetic reads. Open either image to enlarge it.
+
+| [Figure 1 · Reads by barcode](HNAP-Read-Counts.png) | [Figure 2 · Read lengths in BC04](HNAP-Read-Lengths.png) |
+| --- | --- |
+| [![Of 1,000 simulated reads, BC01 has 420, BC02 has 180, BC03 has 316 and BC04 has 84.](HNAP-Read-Counts.png)](HNAP-Read-Counts.png) | [![76 of 84 BC04 reads are shorter than 1,000 bases. BC04 contributes 8.4% of reads and 3.0% of bases.](HNAP-Read-Lengths.png)](HNAP-Read-Lengths.png) |
+
+**AI disclosure** — OpenAI ChatGPT and Codex assisted with software development, documentation, and figure creation. The figures use values calculated by HNAP v1.0.0 from its built-in synthetic demo. The demo does not establish biological validity.
+
 ## Quick start
 
 Open `Helminth-Nanopore.Rproj` in RStudio and click **Source** in `Start.R`. Choose **1** to select one FASTQ inside a barcode folder for a whole run, **3** to process only one file or **4** for the demo. Check the group counts, press Return for a new output folder and choose **1** for full replay. Select **Open the verified run in the workspace** to review results. Press **0** to finish.
