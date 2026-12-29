@@ -4,6 +4,17 @@
 
 Inspect read yield, length distributions and base quality by barcode after basecalling and demultiplexing. Python reads each file once per pass and writes aggregate statistics. R makes a vector PDF and returns a data frame for further analysis. The program does not contact external services.
 
+
+## Development update · 29 December 2026
+
+**Public release: v1.0.0 (QC). Private development milestone: Alpha 4.4 (not yet released).**
+
+HNAP is being extended into a reproducible, researcher-friendly post-Nanopore evidence workflow. The local Alpha 4.4 prototype integrates versioned reference records, BAM alignment statistics, target coverage and compatible FASTQ QC into a self-contained HTML report and machine-readable JSON. It includes fixed-scale coverage visualizations, provenance checks, and explicit warnings for missing reference checksums or insufficient coverage.
+
+Initial verification used synthetic fixtures and a 5,000-read public *C. elegans* subset (SRR11808611), comparing alignment and coverage metrics against independent calculations. The integrated report has been exercised in native macOS RStudio and Chrome; incompatible records are rejected with actionable messages. A private beginner guide is prepared.
+
+Next priorities are validation with genuine parasitic helminth data, external EPI2ME outputs, Windows/Linux workflows and independent researcher feedback. This is a development checkpoint, not a validated species identification, genotype or resistance analysis tool. The existing public release and its documented scope remain unchanged.
+
 ## New to Nanopore data?
 
 [Read the illustrated guide (PDF, 3 pages)](HNAP-Quick-Guide.pdf) for a plain-language introduction and a step-by-step RStudio demo. No lab files or coding are needed for the demo.
